@@ -35,6 +35,11 @@ struct CalendarView: View {
     @State private var dayDrag: CGFloat = 0
     @State private var monthDrag: CGFloat = 0
     @State private var screenWidth: CGFloat = 390
+    @State private var lockedDaysViewportHeight: CGFloat = 0
+    @State private var dayTileMids: [Date: CGFloat] = [:]
+    @State private var monthTileMids: [Date: CGFloat] = [:]
+    @State private var daysHighlightMid: CGFloat = 0
+    @State private var monthsHighlightMid: CGFloat = 0
 
     private let calendar = Calendar.current
 
@@ -184,9 +189,10 @@ struct CalendarView: View {
             .padding(.bottom, 12)
 
             GeometryReader { viewport in
-                let margin = max((viewport.size.height - tileHeight) / 2, 0)
-                let lift = viewport.size.height * highlightLiftFraction
-                let viewportMid = viewport.size.height / 2 - lift
+                let height = daysViewportHeight(viewport.size.height)
+                let margin = max((height - tileHeight) / 2, 0)
+                let lift = height * highlightLiftFraction
+                let viewportMid = height / 2 - lift
 
                 ZStack {
                     SelectorBand()
@@ -206,6 +212,7 @@ struct CalendarView: View {
                                 .onGeometryChange(for: CGFloat.self) { proxy in
                                     proxy.frame(in: .named("days")).midY
                                 } action: { midY in
+                                    dayTileMids[day] = midY
                                     alignDays(tileMidY: midY, viewportMid: viewportMid, day: day)
                                 }
                                 .onTapGesture {
@@ -220,12 +227,31 @@ struct CalendarView: View {
                     .contentMargins(.bottom, margin + lift + dayAlignment, for: .scrollContent)
                     .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
                     .scrollPosition(id: $centeredDay, anchor: .center)
+                    .onScrollPhaseChange { _, phase in
+                        if phase == .idle {
+                            settleDays()
+                        }
+                    }
                     .onChange(of: centeredDay) { _, newDay in
                         guard let newDay else { return }
                         lastSelectedDay = newDay
                         lastSelectedMonth = monthStart(newDay)
                         expandDaysIfNeeded(around: newDay)
                     }
+                }
+                .onChange(of: viewport.size.height) { _, height in
+                    if case .days = screen {
+                        lockedDaysViewportHeight = height
+                    }
+                }
+                .onAppear {
+                    daysHighlightMid = viewportMid
+                    if case .days = screen {
+                        lockedDaysViewportHeight = viewport.size.height
+                    }
+                }
+                .onChange(of: viewportMid) { _, mid in
+                    daysHighlightMid = mid
                 }
             }
             .coordinateSpace(name: "days")
@@ -260,6 +286,7 @@ struct CalendarView: View {
                                     .onGeometryChange(for: CGFloat.self) { proxy in
                                         proxy.frame(in: .named("months")).midY
                                     } action: { midY in
+                                        monthTileMids[month] = midY
                                         alignMonths(tileMidY: midY, viewportMid: viewportMid, month: month)
                                     }
                                     .onTapGesture {
@@ -274,19 +301,71 @@ struct CalendarView: View {
                     .contentMargins(.bottom, margin + lift + monthAlignment, for: .scrollContent)
                     .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
                     .scrollPosition(id: $centeredMonth, anchor: .center)
+                    .onScrollPhaseChange { _, phase in
+                        if phase == .idle {
+                            settleMonths()
+                        }
+                    }
                     .onChange(of: centeredMonth) { _, newMonth in
                         guard let newMonth else { return }
                         lastSelectedMonth = newMonth
                         expandMonthsIfNeeded(around: newMonth)
                     }
                 }
+                .onAppear {
+                    monthsHighlightMid = viewportMid
+                }
+                .onChange(of: viewportMid) { _, mid in
+                    monthsHighlightMid = mid
+                }
             }
             .coordinateSpace(name: "months")
         }
     }
 
+    private func daysViewportHeight(_ liveHeight: CGFloat) -> CGFloat {
+        if case .days = screen { return liveHeight }
+        return lockedDaysViewportHeight > 0 ? lockedDaysViewportHeight : liveHeight
+    }
+
+    private func settleDays() {
+        guard case .days = screen, dayDrag == 0, daysHighlightMid > 0 else { return }
+        guard let nearest = dayTileMids.min(by: { abs($0.value - daysHighlightMid) < abs($1.value - daysHighlightMid) }) else { return }
+        let day = nearest.key
+        let delta = nearest.value - daysHighlightMid
+        let alreadyCentered = centeredDay.map { calendar.isDate($0, inSameDayAs: day) } ?? false
+        guard abs(delta) > 1 || !alreadyCentered else { return }
+        dayAlignmentPasses = 0
+        if alreadyCentered {
+            recenterDay(day)
+        } else {
+            withAnimation(.snappy) {
+                centeredDay = day
+            }
+        }
+    }
+
+    private func settleMonths() {
+        guard case .months = screen, monthDrag == 0, monthsHighlightMid > 0 else { return }
+        guard let nearest = monthTileMids.min(by: { abs($0.value - monthsHighlightMid) < abs($1.value - monthsHighlightMid) }) else { return }
+        let month = nearest.key
+        let delta = nearest.value - monthsHighlightMid
+        let alreadyCentered = centeredMonth.map { calendar.isDate($0, equalTo: month, toGranularity: .month) } ?? false
+        guard abs(delta) > 1 || !alreadyCentered else { return }
+        monthAlignmentPasses = 0
+        if alreadyCentered {
+            recenterMonth(month)
+        } else {
+            withAnimation(.snappy) {
+                centeredMonth = month
+            }
+        }
+    }
+
     private func alignDays(tileMidY: CGFloat, viewportMid: CGFloat, day: Date) {
-        guard dayAlignmentPasses < 2,
+        guard case .days = screen,
+              dayDrag == 0,
+              dayAlignmentPasses < 2,
               let centeredDay,
               calendar.isDate(day, inSameDayAs: centeredDay) else { return }
         let delta = tileMidY - viewportMid
@@ -440,9 +519,15 @@ struct CalendarView: View {
     }
 
     private func returnFromDay(animated: Bool = true) {
+        let day = lastSelectedDay
+        dayAlignmentPasses = 0
         setScreen(.days, animated: animated)
         DispatchQueue.main.async {
             dayDrag = 0
+            centeredDay = nil
+            DispatchQueue.main.async {
+                centeredDay = day
+            }
         }
     }
 
