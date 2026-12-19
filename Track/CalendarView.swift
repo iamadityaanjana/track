@@ -1,0 +1,621 @@
+import SwiftUI
+
+private enum CalendarScreen {
+    case days
+    case months
+    case day(Date)
+}
+
+private let tileHeight: CGFloat = 188
+private let tileSpacing: CGFloat = 8
+private let tileRadius: CGFloat = 26
+private let tilePitch: CGFloat = tileHeight + tileSpacing
+private let taskPillSpacing: CGFloat = 4
+private let taskPillGap: CGFloat = 10
+private let taskPillHeight: CGFloat = (tileHeight - taskPillGap * 2 - taskPillSpacing * 3) / 4
+private let taskPillRadius: CGFloat = 8
+private let highlightLiftFraction: CGFloat = 0.12
+
+struct CalendarView: View {
+    @Environment(TaskStore.self) private var store
+    @Environment(\.scenePhase) private var scenePhase
+
+    @State private var screen: CalendarScreen = .days
+    @State private var days: [Date]
+    @State private var months: [Date]
+    @State private var centeredDay: Date?
+    @State private var centeredMonth: Date?
+    @State private var lastSelectedDay: Date
+    @State private var lastSelectedMonth: Date
+    @State private var dayAlignment: CGFloat = 0
+    @State private var monthAlignment: CGFloat = 0
+    @State private var dayAlignmentPasses = 0
+    @State private var monthAlignmentPasses = 0
+
+    private let calendar = Calendar.current
+
+    init() {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let month = calendar.date(from: calendar.dateComponents([.year, .month], from: today)) ?? today
+        _days = State(initialValue: Self.makeDayRange(around: today))
+        _months = State(initialValue: Self.makeMonthRange(around: month))
+        _centeredDay = State(initialValue: today)
+        _centeredMonth = State(initialValue: month)
+        _lastSelectedDay = State(initialValue: today)
+        _lastSelectedMonth = State(initialValue: month)
+    }
+
+    private var monthTitle: String {
+        (centeredDay ?? lastSelectedDay).formatted(.dateTime.month(.wide))
+    }
+
+    private var yearTitle: String {
+        (centeredMonth ?? lastSelectedMonth).formatted(.dateTime.year())
+    }
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            switch screen {
+            case .days:
+                daysScreen
+                    .overlay(alignment: .bottomTrailing) { todayButton }
+            case .months:
+                monthsScreen
+                    .overlay(alignment: .bottomTrailing) { todayButton }
+            case .day(let date):
+                DayView(date: date) {
+                    centeredDay = lastSelectedDay
+                    screen = .days
+                }
+            }
+        }
+        .onAppear {
+            showToday(animated: false)
+        }
+        .onChange(of: scenePhase) { oldPhase, newPhase in
+            if oldPhase == .background && newPhase != .background {
+                showToday(animated: false)
+            }
+        }
+    }
+
+    private var todayButton: some View {
+        Button {
+            showToday(animated: true)
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.uturn.backward")
+                    .font(.system(size: 13, weight: .semibold))
+                Text("Today")
+                    .font(.system(size: 15, weight: .semibold))
+            }
+            .foregroundStyle(.black)
+            .padding(.horizontal, 16)
+            .frame(height: 44)
+            .background(Color.white, in: Capsule())
+            .shadow(color: .black.opacity(0.5), radius: 12, y: 4)
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, 20)
+        .padding(.bottom, 8)
+    }
+
+    private func showToday(animated: Bool) {
+        let today = calendar.startOfDay(for: Date())
+        let month = monthStart(today)
+        if !days.contains(today) {
+            days = Self.makeDayRange(around: today)
+        }
+        if !months.contains(month) {
+            months = Self.makeMonthRange(around: month)
+        }
+        lastSelectedDay = today
+        lastSelectedMonth = month
+        centeredMonth = month
+        screen = .days
+        if animated {
+            withAnimation(.snappy) { centeredDay = today }
+        } else {
+            centeredDay = nil
+            DispatchQueue.main.async {
+                centeredDay = today
+            }
+        }
+    }
+
+    private var daysScreen: some View {
+        VStack(spacing: 0) {
+            header(
+                title: monthTitle,
+                leadingAction: {},
+                onTitleTap: {
+                    let month = monthStart(centeredDay ?? lastSelectedDay)
+                    lastSelectedMonth = month
+                    centeredMonth = month
+                    screen = .months
+                }
+            )
+            .padding(.horizontal, 18)
+            .padding(.top, 8)
+            .padding(.bottom, 12)
+
+            GeometryReader { viewport in
+                let margin = max((viewport.size.height - tileHeight) / 2, 0)
+                let lift = viewport.size.height * highlightLiftFraction
+                let viewportMid = viewport.size.height / 2 - lift
+
+                ZStack {
+                    SelectorBand()
+                        .offset(y: -lift)
+
+                    ScrollView(showsIndicators: false) {
+                        LazyVStack(spacing: tileSpacing) {
+                            ForEach(days, id: \.self) { day in
+                                TimelineView(.periodic(from: .now, by: 60)) { context in
+                                    DayRow(
+                                        day: calendar.component(.day, from: day),
+                                        tasks: store.tasks(on: day),
+                                        currentTaskID: currentTaskID(on: day, now: context.date)
+                                    )
+                                }
+                                .id(day)
+                                .onGeometryChange(for: CGFloat.self) { proxy in
+                                    proxy.frame(in: .named("days")).midY
+                                } action: { midY in
+                                    alignDays(tileMidY: midY, viewportMid: viewportMid, day: day)
+                                }
+                                .onTapGesture {
+                                    tapDay(day)
+                                }
+                            }
+                        }
+                        .scrollTargetLayout()
+                        .padding(.horizontal, 14)
+                    }
+                    .contentMargins(.top, margin - lift - dayAlignment, for: .scrollContent)
+                    .contentMargins(.bottom, margin + lift + dayAlignment, for: .scrollContent)
+                    .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
+                    .scrollPosition(id: $centeredDay, anchor: .center)
+                    .onChange(of: centeredDay) { _, newDay in
+                        guard let newDay else { return }
+                        lastSelectedDay = newDay
+                        lastSelectedMonth = monthStart(newDay)
+                        expandDaysIfNeeded(around: newDay)
+                    }
+                }
+            }
+            .coordinateSpace(name: "days")
+        }
+    }
+
+    private var monthsScreen: some View {
+        VStack(spacing: 0) {
+            header(
+                title: yearTitle,
+                leadingAction: { returnToDays() },
+                onTitleTap: { returnToDays() }
+            )
+            .padding(.horizontal, 18)
+            .padding(.top, 8)
+            .padding(.bottom, 12)
+
+            GeometryReader { viewport in
+                let margin = max((viewport.size.height - tileHeight) / 2, 0)
+                let lift = viewport.size.height * highlightLiftFraction
+                let viewportMid = viewport.size.height / 2 - lift
+
+                ZStack {
+                    SelectorBand()
+                        .offset(y: -lift)
+
+                    ScrollView(showsIndicators: false) {
+                        LazyVStack(spacing: tileSpacing) {
+                            ForEach(months, id: \.self) { month in
+                                MonthRow(title: month.formatted(.dateTime.month(.wide)))
+                                    .id(month)
+                                    .onGeometryChange(for: CGFloat.self) { proxy in
+                                        proxy.frame(in: .named("months")).midY
+                                    } action: { midY in
+                                        alignMonths(tileMidY: midY, viewportMid: viewportMid, month: month)
+                                    }
+                                    .onTapGesture {
+                                        tapMonth(month)
+                                    }
+                            }
+                        }
+                        .scrollTargetLayout()
+                        .padding(.horizontal, 14)
+                    }
+                    .contentMargins(.top, margin - lift - monthAlignment, for: .scrollContent)
+                    .contentMargins(.bottom, margin + lift + monthAlignment, for: .scrollContent)
+                    .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
+                    .scrollPosition(id: $centeredMonth, anchor: .center)
+                    .onChange(of: centeredMonth) { _, newMonth in
+                        guard let newMonth else { return }
+                        lastSelectedMonth = newMonth
+                        expandMonthsIfNeeded(around: newMonth)
+                    }
+                }
+            }
+            .coordinateSpace(name: "months")
+        }
+    }
+
+    private func alignDays(tileMidY: CGFloat, viewportMid: CGFloat, day: Date) {
+        guard dayAlignmentPasses < 2,
+              let centeredDay,
+              calendar.isDate(day, inSameDayAs: centeredDay) else { return }
+        let delta = tileMidY - viewportMid
+        guard abs(delta) < 120 else { return }
+        if abs(delta) < 0.5 {
+            dayAlignmentPasses = 2
+            return
+        }
+        dayAlignment += delta
+        dayAlignmentPasses += 1
+    }
+
+    private func alignMonths(tileMidY: CGFloat, viewportMid: CGFloat, month: Date) {
+        guard monthAlignmentPasses < 2,
+              let centeredMonth,
+              calendar.isDate(centeredMonth, equalTo: month, toGranularity: .month) else { return }
+        let delta = tileMidY - viewportMid
+        guard abs(delta) < 120 else { return }
+        if abs(delta) < 0.5 {
+            monthAlignmentPasses = 2
+            return
+        }
+        monthAlignment += delta
+        monthAlignmentPasses += 1
+    }
+
+    private func header(
+        title: String,
+        leadingAction: @escaping () -> Void,
+        onTitleTap: @escaping () -> Void
+    ) -> some View {
+        HStack {
+            Button(action: leadingAction) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 18, weight: .light))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+            }
+            .buttonStyle(.plain)
+
+            Spacer()
+
+            Button(action: onTitleTap) {
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(Color.black)
+                        .frame(width: 7, height: 7)
+                    Text(title)
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(.black)
+                        .contentTransition(.numericText())
+                        .animation(.snappy, value: title)
+                }
+                .padding(.horizontal, 30)
+                .padding(.vertical, 10)
+                .background(Color.white, in: Capsule())
+            }
+            .buttonStyle(.plain)
+
+            Spacer()
+
+            Button(action: {}) {
+                VStack(spacing: 7) {
+                    Capsule().fill(.white).frame(width: 26, height: 1.5)
+                    Capsule().fill(.white).frame(width: 26, height: 1.5)
+                }
+                .frame(width: 36, height: 36)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func tapDay(_ day: Date) {
+        if let centeredDay, calendar.isDate(centeredDay, inSameDayAs: day) {
+            lastSelectedDay = day
+            screen = .day(day)
+        } else {
+            withAnimation(.snappy) {
+                centeredDay = day
+            }
+        }
+    }
+
+    private func tapMonth(_ month: Date) {
+        if let centeredMonth, calendar.isDate(centeredMonth, equalTo: month, toGranularity: .month) {
+            open(month: month)
+        } else {
+            withAnimation(.snappy) {
+                centeredMonth = month
+            }
+        }
+    }
+
+    private func returnToDays() {
+        centeredDay = lastSelectedDay
+        screen = .days
+    }
+
+    private func open(month: Date) {
+        lastSelectedMonth = month
+        let today = calendar.startOfDay(for: Date())
+        let target = calendar.isDate(today, equalTo: month, toGranularity: .month) ? today : month
+        if !days.contains(target) {
+            days = Self.makeDayRange(around: target)
+        }
+        lastSelectedDay = target
+        centeredDay = target
+        screen = .days
+    }
+
+    private func currentTaskID(on day: Date, now: Date) -> UUID? {
+        guard calendar.isDateInToday(day) else { return nil }
+        let dayTasks = store.tasks(on: day)
+        let started = dayTasks.filter { timeOnDay($0.time, day: day) <= now }
+        return started.last?.id ?? dayTasks.first?.id
+    }
+
+    private func timeOnDay(_ time: Date, day: Date) -> Date {
+        let parts = calendar.dateComponents([.hour, .minute], from: time)
+        return calendar.date(bySettingHour: parts.hour ?? 0, minute: parts.minute ?? 0, second: 0, of: day) ?? day
+    }
+
+    private func monthStart(_ date: Date) -> Date {
+        calendar.date(from: calendar.dateComponents([.year, .month], from: date)) ?? date
+    }
+
+    private static func makeDayRange(around date: Date) -> [Date] {
+        let calendar = Calendar.current
+        let start = calendar.date(byAdding: .day, value: -900, to: date) ?? date
+        return (0..<1800).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+    }
+
+    private static func makeMonthRange(around date: Date) -> [Date] {
+        let calendar = Calendar.current
+        let start = calendar.date(byAdding: .month, value: -120, to: date) ?? date
+        return (0..<240).compactMap { calendar.date(byAdding: .month, value: $0, to: start) }
+    }
+
+    private func expandDaysIfNeeded(around day: Date) {
+        guard let first = days.first, let last = days.last else { return }
+        if (calendar.dateComponents([.day], from: day, to: last).day ?? 0) < 60 {
+            days.append(contentsOf: (1...365).compactMap { calendar.date(byAdding: .day, value: $0, to: last) })
+        }
+        if (calendar.dateComponents([.day], from: first, to: day).day ?? 0) < 60 {
+            days.insert(contentsOf: (1...365).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: first) }, at: 0)
+            recenterDay(day)
+        }
+    }
+
+    private func expandMonthsIfNeeded(around month: Date) {
+        guard let first = months.first, let last = months.last else { return }
+        if (calendar.dateComponents([.month], from: month, to: last).month ?? 0) < 12 {
+            months.append(contentsOf: (1...60).compactMap { calendar.date(byAdding: .month, value: $0, to: last) })
+        }
+        if (calendar.dateComponents([.month], from: first, to: month).month ?? 0) < 12 {
+            months.insert(contentsOf: (1...60).reversed().compactMap { calendar.date(byAdding: .month, value: -$0, to: first) }, at: 0)
+            recenterMonth(month)
+        }
+    }
+
+    private func recenterDay(_ day: Date) {
+        centeredDay = nil
+        DispatchQueue.main.async {
+            centeredDay = day
+        }
+    }
+
+    private func recenterMonth(_ month: Date) {
+        centeredMonth = nil
+        DispatchQueue.main.async {
+            centeredMonth = month
+        }
+    }
+}
+
+private struct TileSnapBehavior: ScrollTargetBehavior {
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+        let index = (target.rect.minY / tilePitch).rounded()
+        let maxIndex = max(((context.contentSize.height - context.containerSize.height) / tilePitch).rounded(), 0)
+        target.rect.origin.y = min(max(index, 0), maxIndex) * tilePitch
+    }
+}
+
+private struct SelectorBand: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: tileRadius, style: .continuous)
+            .fill(Color(white: 0.085))
+            .overlay(
+                RoundedRectangle(cornerRadius: tileRadius, style: .continuous)
+                    .stroke(Color(white: 0.14), lineWidth: 1)
+            )
+            .frame(height: tileHeight)
+            .padding(.horizontal, 14)
+            .allowsHitTesting(false)
+    }
+}
+
+private struct TileFrame: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: .infinity)
+            .frame(height: tileHeight)
+            .overlay(
+                RoundedRectangle(cornerRadius: tileRadius, style: .continuous)
+                    .stroke(Color(white: 0.09), lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: tileRadius, style: .continuous))
+            .contentShape(Rectangle())
+    }
+}
+
+private struct FocusedText: View {
+    let text: String
+    let size: CGFloat
+
+    @State private var focus: Double = 0
+
+    var body: some View {
+        let range = tileHeight + tileSpacing
+        Text(text)
+            .font(VariableWeightFont.font(size: size, focus: focus))
+            .foregroundStyle(Color(white: 0.45 + 0.55 * focus))
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .onGeometryChange(for: Double.self) { proxy in
+                let frame = proxy.frame(in: .scrollView(axis: .vertical))
+                let height = proxy.bounds(of: .scrollView(axis: .vertical))?.height ?? 0
+                let distance = abs(frame.midY - height / 2)
+                let value = max(0, 1 - distance / range)
+                return (value * 40).rounded() / 40
+            } action: { newValue in
+                focus = newValue
+            }
+    }
+}
+
+private enum VariableWeightFont {
+    private static let weightAxis = 2003265652
+    private static let thinWeight = 250.0
+    private static let boldWeight = 600.0
+    private static var cache: [String: Font] = [:]
+
+    static func font(size: CGFloat, focus: Double) -> Font {
+        let weight = (thinWeight + (boldWeight - thinWeight) * focus).rounded()
+        let key = "\(size)-\(weight)"
+        if let cached = cache[key] { return cached }
+
+        let base = UIFont.systemFont(ofSize: size)
+        let variation = UIFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String)
+        let descriptor = base.fontDescriptor.addingAttributes([variation: [weightAxis: weight]])
+        let font = Font(UIFont(descriptor: descriptor, size: size))
+        cache[key] = font
+        return font
+    }
+}
+
+private let visibleTaskLimit = 4
+
+private struct DayRow: View {
+    let day: Int
+    let tasks: [TrackTask]
+    let currentTaskID: UUID?
+
+    private var windowStart: Int {
+        guard tasks.count > visibleTaskLimit,
+              let current = tasks.firstIndex(where: { $0.id == currentTaskID }) else { return 0 }
+        return min(current, tasks.count - visibleTaskLimit)
+    }
+
+    private var visibleTasks: [TrackTask] {
+        Array(tasks.dropFirst(windowStart).prefix(visibleTaskLimit))
+    }
+
+    private var currentIndex: Int? {
+        visibleTasks.firstIndex { $0.id == currentTaskID }
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 0) {
+            FocusedText(text: "\(day)", size: 72)
+                .frame(width: 110, alignment: .leading)
+                .frame(maxHeight: .infinity)
+
+            if tasks.isEmpty {
+                HStack(spacing: 12) {
+                    Circle()
+                        .fill(Color(white: 0.1))
+                        .frame(width: 22, height: 22)
+                    Text("No Events")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Color(white: 0.55))
+                }
+                .frame(maxWidth: .infinity)
+            } else {
+                VStack(alignment: .trailing, spacing: taskPillSpacing) {
+                    ForEach(Array(visibleTasks.enumerated()), id: \.element.id) { index, task in
+                        TaskRow(
+                            task: task,
+                            isPast: currentIndex.map { index < $0 } ?? false,
+                            isCurrent: index == currentIndex
+                        )
+                        .frame(height: taskPillHeight)
+                    }
+                }
+                .padding(taskPillGap)
+                .frame(maxWidth: .infinity, minHeight: tileHeight, maxHeight: tileHeight, alignment: .top)
+            }
+        }
+        .padding(.leading, 20)
+        .frame(height: tileHeight, alignment: .top)
+        .modifier(TileFrame())
+    }
+}
+
+private struct MonthRow: View {
+    let title: String
+
+    var body: some View {
+        FocusedText(text: title, size: 64)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
+            .modifier(TileFrame())
+    }
+}
+
+struct TaskRow: View {
+    let task: TrackTask
+    var isPast: Bool = false
+    var isCurrent: Bool = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            PhosphorImage(icon: task.icon, size: 14)
+                .frame(width: 24, height: 24)
+                .background(task.icon.color.opacity(0.18), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+
+            Text(task.title)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(Color(white: 0.94))
+                .lineLimit(1)
+
+            Spacer(minLength: 6)
+
+            Text(task.timeText)
+                .font(.system(size: 13))
+                .monospacedDigit()
+                .foregroundStyle(Color(white: 0.8))
+        }
+        .padding(.horizontal, 10)
+        .frame(maxWidth: .infinity)
+        .frame(height: taskPillHeight)
+        .background(
+            RoundedRectangle(cornerRadius: taskPillRadius, style: .continuous)
+                .fill(Color(white: 0.12))
+        )
+        .padding(.trailing, 10)
+        .overlay(alignment: .trailing) {
+            if isCurrent {
+                Circle()
+                    .fill(Color(white: 0.75))
+                    .frame(width: 5, height: 5)
+                    .offset(x: 8)
+            }
+        }
+        .opacity(isPast ? 0.35 : 1)
+    }
+}
+
+#Preview {
+    CalendarView()
+        .environment(TaskStore())
+        .preferredColorScheme(.dark)
+}
