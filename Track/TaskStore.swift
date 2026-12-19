@@ -36,8 +36,10 @@ struct TrackTask: Identifiable, Codable, Equatable {
     var title: String
     var date: Date
     var time: Date
+    var endTime: Date
     var repeatRule: RepeatRule
     var iconName: String
+    var excludedDays: [Date]
 
     var icon: TaskIcon { TaskIcon.named(iconName) }
 
@@ -46,15 +48,19 @@ struct TrackTask: Identifiable, Codable, Equatable {
         title: String,
         date: Date,
         time: Date,
+        endTime: Date? = nil,
         repeatRule: RepeatRule,
-        icon: TaskIcon = .fallback
+        icon: TaskIcon = .fallback,
+        excludedDays: [Date] = []
     ) {
         self.id = id
         self.title = title
         self.date = date
         self.time = time
+        self.endTime = endTime ?? time.addingTimeInterval(3600)
         self.repeatRule = repeatRule
         self.iconName = icon.name
+        self.excludedDays = excludedDays
     }
 
     var timeText: String {
@@ -63,9 +69,16 @@ struct TrackTask: Identifiable, Codable, Equatable {
         return formatter.string(from: time)
     }
 
+    var timeRangeText: String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "h:mm a"
+        return "\(formatter.string(from: time)) – \(formatter.string(from: endTime))"
+    }
+
     enum CodingKeys: String, CodingKey {
-        case id, title, date, time, repeatRule
+        case id, title, date, time, endTime, repeatRule
         case iconName = "icon"
+        case excludedDays
     }
 
     init(from decoder: Decoder) throws {
@@ -74,9 +87,11 @@ struct TrackTask: Identifiable, Codable, Equatable {
         title = try container.decode(String.self, forKey: .title)
         date = try container.decode(Date.self, forKey: .date)
         time = try container.decode(Date.self, forKey: .time)
+        endTime = try container.decodeIfPresent(Date.self, forKey: .endTime) ?? time.addingTimeInterval(3600)
         repeatRule = try container.decode(RepeatRule.self, forKey: .repeatRule)
         let storedIcon = try container.decodeIfPresent(String.self, forKey: .iconName)
         iconName = TaskIcon.named(storedIcon ?? TaskIcon.fallback.name).name
+        excludedDays = try container.decodeIfPresent([Date].self, forKey: .excludedDays) ?? []
     }
 }
 
@@ -109,19 +124,32 @@ final class TaskStore {
             .map { $0 }
     }
 
-    func add(title: String, day: Date, time: Date, repeatRule: RepeatRule, icon: TaskIcon) {
+    func add(title: String, start: Date, end: Date, repeatRule: RepeatRule, icon: TaskIcon) {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
 
         tasks.append(
             TrackTask(
                 title: trimmed,
-                date: calendar.startOfDay(for: day),
-                time: time,
+                date: calendar.startOfDay(for: start),
+                time: start,
+                endTime: end,
                 repeatRule: repeatRule,
                 icon: icon
             )
         )
+        save()
+    }
+
+    func update(_ task: TrackTask, title: String, start: Date, end: Date, repeatRule: RepeatRule, icon: TaskIcon) {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let index = tasks.firstIndex(where: { $0.id == task.id }) else { return }
+        tasks[index].title = trimmed
+        tasks[index].date = calendar.startOfDay(for: start)
+        tasks[index].time = start
+        tasks[index].endTime = end
+        tasks[index].repeatRule = repeatRule
+        tasks[index].iconName = icon.name
         save()
     }
 
@@ -130,10 +158,26 @@ final class TaskStore {
         save()
     }
 
+    func delete(_ task: TrackTask, on day: Date, allOccurrences: Bool) {
+        if allOccurrences || task.repeatRule == .never {
+            delete(task)
+            return
+        }
+        guard let index = tasks.firstIndex(where: { $0.id == task.id }) else { return }
+        let target = calendar.startOfDay(for: day)
+        if !tasks[index].excludedDays.contains(where: { calendar.isDate($0, inSameDayAs: target) }) {
+            tasks[index].excludedDays.append(target)
+        }
+        save()
+    }
+
     private func occurs(_ task: TrackTask, on day: Date) -> Bool {
         let start = calendar.startOfDay(for: task.date)
         let target = calendar.startOfDay(for: day)
         guard target >= start else { return false }
+        if task.excludedDays.contains(where: { calendar.isDate($0, inSameDayAs: target) }) {
+            return false
+        }
 
         switch task.repeatRule {
         case .never:

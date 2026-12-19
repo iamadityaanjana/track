@@ -6,225 +6,207 @@ struct AddTaskView: View {
     @Environment(\.dismiss) private var dismiss
 
     let date: Date
+    var task: TrackTask? = nil
+    var onClose: (() -> Void)? = nil
 
     @State private var title = ""
-    @State private var time = Date()
+    @State private var start = Date()
+    @State private var end = Date().addingTimeInterval(3600)
     @State private var repeatRule: RepeatRule = .never
     @State private var icon = TaskIcon.named("barbell")
     @State private var showingIcons = false
+    @State private var showingRepeat = false
+    @State private var didLoad = false
     @FocusState private var titleFocused: Bool
+
+    private let calendar = Calendar.current
 
     private var canSave: Bool {
         !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    private var quickIcons: [TaskIcon] {
-        var seen = Set<String>()
-        let workout = TaskIcon.sections.first?.icons ?? []
-        return (store.recentIcons + workout)
-            .filter { seen.insert($0.name).inserted }
-            .prefix(10)
-            .map { $0 }
-    }
-
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
+        VStack(spacing: 0) {
+            header
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+                .padding(.bottom, 14)
 
-            VStack(spacing: 0) {
-                header
-                    .padding(.horizontal, 18)
-                    .padding(.top, 8)
-                    .padding(.bottom, 20)
-
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 28) {
-                        nameRow
-                        quickIconStrip
-                        timeCard
-                        repeatChips
-                    }
-                    .padding(.horizontal, 18)
-                    .padding(.bottom, 24)
-                }
-                .scrollDismissesKeyboard(.interactively)
-
-                saveButton
-                    .padding(.horizontal, 18)
-                    .padding(.bottom, 12)
+            VStack(spacing: 16) {
+                titleField
+                detailsCard
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 20)
+        }
+        .background(Color(.systemGroupedBackground))
+        .fixedSize(horizontal: false, vertical: true)
+        .presentationDetents([.height(340)])
+        .preferredColorScheme(.dark)
+        .onAppear(perform: loadIfNeeded)
+        .onChange(of: start) { _, newStart in
+            if end <= newStart {
+                end = newStart.addingTimeInterval(3600)
             }
         }
-        .preferredColorScheme(.dark)
-        .onAppear { titleFocused = true }
         .sheet(isPresented: $showingIcons) {
             IconPickerView(selection: $icon, recent: store.recentIcons)
-                .presentationDetents([.large])
+                .presentationDetents([.height(520)])
                 .presentationDragIndicator(.visible)
-                .presentationBackground(Color(white: 0.06))
+                .presentationCornerRadius(28)
+                .presentationBackground(Color(.systemGroupedBackground))
+        }
+        .confirmationDialog("Repeat", isPresented: $showingRepeat, titleVisibility: .visible) {
+            ForEach(RepeatRule.allCases) { rule in
+                Button(rule.shortTitle) {
+                    repeatRule = rule
+                }
+            }
+            Button("Cancel", role: .cancel) {}
         }
     }
 
     private var header: some View {
         HStack {
-            Button { dismiss() } label: {
+            Button { close() } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.primary)
                     .frame(width: 36, height: 36)
-                    .background(Color(white: 0.16), in: Circle())
+                    .background(Color(.tertiarySystemFill), in: Circle())
             }
             .buttonStyle(.plain)
 
             Spacer()
 
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(Color.black)
-                    .frame(width: 7, height: 7)
-                Text(date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(.black)
+            Button(action: save) {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(Color(.systemBackground))
+                    .frame(width: 36, height: 36)
+                    .background(canSave ? Color.primary : Color.primary.opacity(0.35), in: Circle())
             }
-            .padding(.horizontal, 22)
-            .padding(.vertical, 10)
-            .background(Color.white, in: Capsule())
-
-            Spacer()
-
-            Color.clear.frame(width: 36, height: 36)
+            .buttonStyle(.plain)
+            .disabled(!canSave)
         }
     }
 
-    private var nameRow: some View {
-        HStack(spacing: 14) {
+    private var titleField: some View {
+        HStack(spacing: 10) {
+            TextField("", text: $title, prompt: Text("Title").foregroundStyle(.tertiary))
+                .font(.system(size: 20))
+                .foregroundStyle(.primary)
+                .focused($titleFocused)
+                .submitLabel(.done)
+                .onSubmit { titleFocused = false }
+
             Button {
                 titleFocused = false
                 showingIcons = true
             } label: {
-                PhosphorImage(icon: icon, size: 30)
-                    .frame(width: 64, height: 64)
-                    .overlay(alignment: .bottomTrailing) {
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(.black)
-                            .frame(width: 18, height: 18)
-                            .background(Color.white, in: Circle())
-                            .offset(x: 4, y: 4)
-                    }
+                PhosphorImage(icon: icon, size: 22)
+                    .frame(width: 28, height: 28)
             }
             .buttonStyle(.plain)
-
-            TextField("", text: $title, prompt: Text("Task name").foregroundStyle(Color(white: 0.3)))
-                .font(.system(size: 30, weight: .medium))
-                .foregroundStyle(.white)
-                .focused($titleFocused)
-                .submitLabel(.done)
-                .onSubmit { titleFocused = false }
         }
+        .padding(.horizontal, 16)
+        .frame(height: 52)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
-    private var quickIconStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
-                ForEach(quickIcons) { option in
-                    Button {
-                        withAnimation(.snappy) { icon = option }
-                        UISelectionFeedbackGenerator().selectionChanged()
-                    } label: {
-                        IconCell(icon: option, isSelected: option == icon, size: 44)
-                    }
-                    .buttonStyle(.plain)
+    private var detailsCard: some View {
+        VStack(spacing: 0) {
+            timeRow(title: "Starts", selection: $start)
+            divider
+            timeRow(title: "Ends", selection: $end)
+            divider
+            Button {
+                titleFocused = false
+                showingRepeat = true
+            } label: {
+                HStack {
+                    Text("Repeat")
+                        .foregroundStyle(.primary)
+                    Spacer()
+                    Text(repeatRule.shortTitle)
+                        .foregroundStyle(.secondary)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.tertiary)
                 }
-
-                Button {
-                    titleFocused = false
-                    showingIcons = true
-                } label: {
-                    Text("All")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(.white)
-                        .frame(width: 52, height: 44)
-                        .background(
-                            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                                .stroke(Color(white: 0.2), lineWidth: 1)
-                        )
-                }
-                .buttonStyle(.plain)
+                .padding(.horizontal, 16)
+                .frame(height: 48)
             }
-            .padding(.vertical, 2)
+            .buttonStyle(.plain)
         }
-        .scrollClipDisabled()
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
-    private var timeCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(text: "Time")
-            DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute)
-                .datePickerStyle(.wheel)
+    private var divider: some View {
+        Rectangle()
+            .fill(Color(.separator))
+            .frame(height: 1)
+            .padding(.leading, 16)
+    }
+
+    private func timeRow(title: String, selection: Binding<Date>) -> some View {
+        HStack(spacing: 8) {
+            Text(title)
+                .foregroundStyle(.primary)
+            Spacer(minLength: 8)
+            DatePicker("", selection: selection, displayedComponents: .date)
                 .labelsHidden()
-                .frame(maxWidth: .infinity)
-                .frame(height: 150)
-                .clipped()
-                .background(
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .fill(Color(white: 0.08))
-                )
+                .datePickerStyle(.compact)
+            DatePicker("", selection: selection, displayedComponents: .hourAndMinute)
+                .labelsHidden()
+                .datePickerStyle(.compact)
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 52)
+    }
+
+    private func loadIfNeeded() {
+        guard !didLoad else { return }
+        didLoad = true
+        if let task {
+            title = task.title
+            start = combined(day: task.date, time: task.time)
+            end = task.endTime
+            repeatRule = task.repeatRule
+            icon = task.icon
+        } else {
+            start = combined(day: date, time: Date())
+            end = start.addingTimeInterval(3600)
         }
     }
 
-    private var repeatChips: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(text: "Repeat")
-            HStack(spacing: 8) {
-                ForEach(RepeatRule.allCases) { rule in
-                    let isSelected = rule == repeatRule
-                    Button {
-                        withAnimation(.snappy) { repeatRule = rule }
-                        UISelectionFeedbackGenerator().selectionChanged()
-                    } label: {
-                        Text(rule.shortTitle)
-                            .font(.system(size: 14, weight: isSelected ? .semibold : .regular))
-                            .foregroundStyle(isSelected ? .black : Color(white: 0.8))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 40)
-                            .background(
-                                Capsule().fill(isSelected ? Color.white : Color(white: 0.1))
-                            )
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
+    private func combined(day: Date, time: Date) -> Date {
+        let parts = calendar.dateComponents([.hour, .minute], from: time)
+        return calendar.date(
+            bySettingHour: parts.hour ?? 0,
+            minute: parts.minute ?? 0,
+            second: 0,
+            of: calendar.startOfDay(for: day)
+        ) ?? day
     }
 
-    private var saveButton: some View {
-        Button {
-            store.add(title: title, day: date, time: time, repeatRule: repeatRule, icon: icon)
-            Haptics.wave()
+    private func save() {
+        if let task {
+            store.update(task, title: title, start: start, end: end, repeatRule: repeatRule, icon: icon)
+        } else {
+            store.add(title: title, start: start, end: end, repeatRule: repeatRule, icon: icon)
+        }
+        Haptics.wave()
+        close()
+    }
+
+    private func close() {
+        titleFocused = false
+        if let onClose {
+            onClose()
+        } else {
             dismiss()
-        } label: {
-            Text("Save")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(.black)
-                .frame(maxWidth: .infinity)
-                .frame(height: 54)
-                .background(Color.white.opacity(canSave ? 1 : 0.35), in: Capsule())
         }
-        .buttonStyle(.plain)
-        .disabled(!canSave)
-    }
-}
-
-private struct SectionLabel: View {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(Color(white: 0.45))
-            .padding(.leading, 4)
     }
 }
 
@@ -238,7 +220,7 @@ private struct IconCell: View {
             .frame(width: size, height: size)
             .overlay(
                 RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
-                    .stroke(isSelected ? Color.white : Color.clear, lineWidth: 1.5)
+                    .stroke(isSelected ? Color.primary : Color.clear, lineWidth: 1.5)
             )
     }
 }
@@ -267,27 +249,31 @@ private struct IconPickerView: View {
             HStack {
                 Text("Icons")
                     .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.primary)
                 Spacer()
                 Button("Done") { dismiss() }
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.primary)
             }
             .padding(.horizontal, 20)
-            .padding(.top, 24)
+            .padding(.top, 18)
             .padding(.bottom, 14)
 
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
-                    .foregroundStyle(Color(white: 0.45))
-                TextField("", text: $query, prompt: Text("Search icons").foregroundStyle(Color(white: 0.4)))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.secondary)
+                TextField("", text: $query, prompt: Text("Search icons").foregroundStyle(.tertiary))
+                    .foregroundStyle(.primary)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
+                    .submitLabel(.done)
+                    .onSubmit {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    }
             }
             .padding(.horizontal, 14)
             .frame(height: 42)
-            .background(Color(white: 0.12), in: Capsule())
+            .background(Color(.secondarySystemGroupedBackground), in: Capsule())
             .padding(.horizontal, 20)
             .padding(.bottom, 10)
 
@@ -295,7 +281,10 @@ private struct IconPickerView: View {
                 LazyVStack(alignment: .leading, spacing: 22) {
                     ForEach(sections) { section in
                         VStack(alignment: .leading, spacing: 10) {
-                            SectionLabel(text: section.title)
+                            Text(section.title)
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(.secondary)
+                                .padding(.leading, 4)
                             LazyVGrid(columns: columns, spacing: 10) {
                                 ForEach(section.icons) { option in
                                     Button {
@@ -313,7 +302,7 @@ private struct IconPickerView: View {
                     if sections.allSatisfy({ $0.icons.isEmpty }) {
                         Text("No icons found")
                             .font(.system(size: 15))
-                            .foregroundStyle(Color(white: 0.45))
+                            .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity)
                             .padding(.top, 40)
                     }
@@ -323,6 +312,7 @@ private struct IconPickerView: View {
             }
             .scrollDismissesKeyboard(.immediately)
         }
+        .background(Color(.systemGroupedBackground))
         .preferredColorScheme(.dark)
     }
 }

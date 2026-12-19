@@ -6,12 +6,18 @@ struct DayView: View {
     let date: Date
     let onClose: () -> Void
 
-    @State private var showingAddTask = false
-
-    private let calendar = Calendar.current
+    @State private var editor: TaskEditor?
+    @State private var taskPendingDelete: TrackTask?
 
     private var tasks: [TrackTask] {
         store.tasks(on: date)
+    }
+
+    private var dateTitle: String {
+        let day = date.formatted(.dateTime.day())
+        let month = date.formatted(.dateTime.month(.abbreviated))
+        let weekday = date.formatted(.dateTime.weekday(.wide))
+        return "\(day) \(month), \(weekday)"
     }
 
     var body: some View {
@@ -21,58 +27,101 @@ struct DayView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 22)
 
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text("\(calendar.component(.day, from: date))")
-                    .font(.system(size: 72, weight: .thin))
-                    .foregroundStyle(.white)
-                Text(date.formatted(.dateTime.weekday(.wide)))
-                    .font(.system(size: 17))
-                    .foregroundStyle(Color(white: 0.45))
-            }
-            .padding(.horizontal, 22)
-            .padding(.bottom, 18)
-
             if tasks.isEmpty {
                 Spacer()
                 Text("No Events")
                     .font(.system(size: 16))
-                    .foregroundStyle(Color(white: 0.4))
+                    .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
                 Spacer()
             } else {
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 0) {
-                        ForEach(tasks) { task in
-                            DayTaskRow(task: task)
-                                .contextMenu {
-                                    Button("Delete", role: .destructive) {
-                                        store.delete(task)
-                                    }
+                List {
+                    ForEach(tasks) { task in
+                        DayTaskRow(task: task)
+                            .listRowInsets(EdgeInsets(top: 0, leading: 18, bottom: 0, trailing: 18))
+                            .listRowBackground(Color(.systemBackground))
+                            .listRowSeparator(.hidden)
+                            .onTapGesture {
+                                editor = .edit(task)
+                            }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button(role: .destructive) {
+                                    taskPendingDelete = task
+                                } label: {
+                                    Text("Delete")
                                 }
-                        }
+                            }
                     }
-                    .padding(.horizontal, 18)
-                    .padding(.bottom, 20)
                 }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .scrollIndicators(.hidden)
             }
 
             Button {
-                showingAddTask = true
+                editor = .add
             } label: {
                 Text("Add Task")
                     .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(.black)
+                    .foregroundStyle(Color(.systemBackground))
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
-                    .background(Color.white, in: Capsule())
+                    .background(Color.primary, in: Capsule())
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 18)
             .padding(.bottom, 16)
         }
-        .fullScreenCover(isPresented: $showingAddTask) {
-            AddTaskView(date: date)
+        .background(Color(.systemBackground))
+        .sheet(item: $editor) { item in
+            AddTaskView(date: date, task: item.task) {
+                editor = nil
+            }
+            .presentationDetents([.height(340)])
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(28)
+            .presentationBackground(Color(.systemGroupedBackground))
         }
+        .confirmationDialog(
+            deleteTitle,
+            isPresented: Binding(
+                get: { taskPendingDelete != nil },
+                set: { if !$0 { taskPendingDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            if taskPendingDelete?.repeatRule != .never {
+                Button("Delete This Day Only", role: .destructive) {
+                    if let task = taskPendingDelete {
+                        store.delete(task, on: date, allOccurrences: false)
+                    }
+                    taskPendingDelete = nil
+                }
+                Button("Delete All Occurrences", role: .destructive) {
+                    if let task = taskPendingDelete {
+                        store.delete(task, on: date, allOccurrences: true)
+                    }
+                    taskPendingDelete = nil
+                }
+            } else {
+                Button("Delete", role: .destructive) {
+                    if let task = taskPendingDelete {
+                        store.delete(task)
+                    }
+                    taskPendingDelete = nil
+                }
+            }
+            Button("Cancel", role: .cancel) {
+                taskPendingDelete = nil
+            }
+        }
+    }
+
+    private var deleteTitle: String {
+        if taskPendingDelete?.repeatRule != .never {
+            return "Delete repeating task?"
+        }
+        return "Delete this task?"
     }
 
     private var header: some View {
@@ -80,7 +129,7 @@ struct DayView: View {
             Button(action: onClose) {
                 Image(systemName: "xmark")
                     .font(.system(size: 18, weight: .light))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.primary)
                     .frame(width: 36, height: 36)
             }
             .buttonStyle(.plain)
@@ -89,27 +138,48 @@ struct DayView: View {
 
             HStack(spacing: 8) {
                 Circle()
-                    .fill(Color.black)
+                    .fill(Color(.systemBackground))
                     .frame(width: 7, height: 7)
-                Text(date.formatted(.dateTime.month(.wide)))
+                Text(dateTitle)
                     .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(.black)
+                    .foregroundStyle(Color(.systemBackground))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-            .padding(.horizontal, 22)
+            .padding(.horizontal, 18)
             .padding(.vertical, 10)
-            .background(Color.white, in: Capsule())
+            .background(Color.primary, in: Capsule())
 
             Spacer()
 
             Button {
-                showingAddTask = true
+                editor = .add
             } label: {
                 Image(systemName: "plus")
                     .font(.system(size: 20, weight: .light))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.primary)
                     .frame(width: 36, height: 36)
             }
             .buttonStyle(.plain)
+        }
+    }
+}
+
+private enum TaskEditor: Identifiable {
+    case add
+    case edit(TrackTask)
+
+    var id: String {
+        switch self {
+        case .add: "add"
+        case .edit(let task): task.id.uuidString
+        }
+    }
+
+    var task: TrackTask? {
+        switch self {
+        case .add: nil
+        case .edit(let task): task
         }
     }
 }
@@ -119,34 +189,34 @@ private struct DayTaskRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            PhosphorImage(icon: task.icon, size: 22)
-                .frame(width: 28)
+            PhosphorImage(icon: task.icon, size: 22, tinted: false)
+                .frame(width: 24)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(task.title)
                     .font(.system(size: 17))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.primary)
                     .lineLimit(1)
                 if task.repeatRule != .never {
                     Text(task.repeatRule.title)
                         .font(.system(size: 13))
-                        .foregroundStyle(Color(white: 0.42))
+                        .foregroundStyle(.secondary)
                 }
             }
 
             Spacer(minLength: 8)
 
-            Text(task.timeText)
+            Text(task.timeRangeText)
                 .font(.system(size: 15))
                 .monospacedDigit()
-                .foregroundStyle(Color(white: 0.62))
+                .foregroundStyle(.secondary)
         }
         .padding(.vertical, 14)
         .overlay(alignment: .bottom) {
             Rectangle()
-                .fill(Color(white: 0.12))
+                .fill(Color(.separator))
                 .frame(height: 1)
-                .padding(.leading, 42)
+                .padding(.leading, 38)
         }
         .contentShape(Rectangle())
     }

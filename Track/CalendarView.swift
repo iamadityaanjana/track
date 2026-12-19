@@ -32,6 +32,9 @@ struct CalendarView: View {
     @State private var monthAlignment: CGFloat = 0
     @State private var dayAlignmentPasses = 0
     @State private var monthAlignmentPasses = 0
+    @State private var dayDrag: CGFloat = 0
+    @State private var monthDrag: CGFloat = 0
+    @State private var screenWidth: CGFloat = 390
 
     private let calendar = Calendar.current
 
@@ -59,18 +62,49 @@ struct CalendarView: View {
         ZStack {
             Color.black.ignoresSafeArea()
 
-            switch screen {
-            case .days:
-                daysScreen
-                    .overlay(alignment: .bottomTrailing) { todayButton }
-            case .months:
+            daysScreen
+                .overlay(alignment: .bottomTrailing) {
+                    if case .days = screen { todayButton }
+                }
+                .offset(x: backgroundOffset)
+                .overlay {
+                    Color.black.opacity(backgroundDim)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                }
+                .allowsHitTesting({
+                    if case .days = screen { return true }
+                    return false
+                }())
+
+            if case .months = screen {
                 monthsScreen
                     .overlay(alignment: .bottomTrailing) { todayButton }
-            case .day(let date):
+                    .background(Color.black)
+                    .offset(x: monthDrag)
+                    .shadow(color: .black.opacity(0.35), radius: 16, x: -8, y: 0)
+                    .simultaneousGesture(popGesture(offset: $monthDrag, onClose: returnToDays))
+                    .transition(.move(edge: .trailing))
+            }
+
+            if case .day(let date) = screen {
                 DayView(date: date) {
-                    centeredDay = lastSelectedDay
-                    screen = .days
+                    returnFromDay()
                 }
+                .background(Color.black)
+                .offset(x: dayDrag)
+                .shadow(color: .black.opacity(0.35), radius: 16, x: -8, y: 0)
+                .simultaneousGesture(popGesture(offset: $dayDrag, onClose: returnFromDay))
+                .transition(.move(edge: .trailing))
+            }
+        }
+        .background {
+            GeometryReader { geo in
+                Color.clear
+                    .onAppear { screenWidth = geo.size.width }
+                    .onChange(of: geo.size.width) { _, width in
+                        screenWidth = width
+                    }
             }
         }
         .onAppear {
@@ -136,7 +170,9 @@ struct CalendarView: View {
                     let month = monthStart(centeredDay ?? lastSelectedDay)
                     lastSelectedMonth = month
                     centeredMonth = month
-                    screen = .months
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.92)) {
+                        screen = .months
+                    }
                 }
             )
             .padding(.horizontal, 18)
@@ -322,7 +358,10 @@ struct CalendarView: View {
     private func tapDay(_ day: Date) {
         if let centeredDay, calendar.isDate(centeredDay, inSameDayAs: day) {
             lastSelectedDay = day
-            screen = .day(day)
+            dayDrag = 0
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.92)) {
+                screen = .day(day)
+            }
         } else {
             withAnimation(.snappy) {
                 centeredDay = day
@@ -340,9 +379,72 @@ struct CalendarView: View {
         }
     }
 
+    private var backgroundOffset: CGFloat {
+        let progress = popProgress
+        return -screenWidth * 0.28 * (1 - progress)
+    }
+
+    private var backgroundDim: CGFloat {
+        switch screen {
+        case .days: 0
+        case .months, .day(_): 0.28 * (1 - popProgress)
+        }
+    }
+
+    private var popProgress: CGFloat {
+        let drag: CGFloat
+        switch screen {
+        case .days: return 1
+        case .months: drag = monthDrag
+        case .day(_): drag = dayDrag
+        }
+        return min(max(drag / max(screenWidth, 1), 0), 1)
+    }
+
+    private func popGesture(offset: Binding<CGFloat>, onClose: @escaping () -> Void) -> some Gesture {
+        DragGesture(minimumDistance: 12, coordinateSpace: .local)
+            .onChanged { value in
+                guard value.startLocation.x < 44 else { return }
+                guard abs(value.translation.height) < abs(value.translation.width) else { return }
+                offset.wrappedValue = max(value.translation.width, 0)
+            }
+            .onEnded { value in
+                let shouldClose = value.startLocation.x < 44
+                    && (value.translation.width > screenWidth * 0.28 || value.predictedEndTranslation.width > screenWidth * 0.45)
+                    && abs(value.translation.height) < 120
+                if shouldClose {
+                    withAnimation(.spring(response: 0.32, dampingFraction: 0.92)) {
+                        offset.wrappedValue = screenWidth
+                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
+                        var transaction = Transaction()
+                        transaction.disablesAnimations = true
+                        withTransaction(transaction) {
+                            onClose()
+                            offset.wrappedValue = 0
+                        }
+                    }
+                } else {
+                    withAnimation(.spring(response: 0.32, dampingFraction: 0.92)) {
+                        offset.wrappedValue = 0
+                    }
+                }
+            }
+    }
+
     private func returnToDays() {
+        monthDrag = 0
         centeredDay = lastSelectedDay
-        screen = .days
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.92)) {
+            screen = .days
+        }
+    }
+
+    private func returnFromDay() {
+        dayDrag = 0
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.92)) {
+            screen = .days
+        }
     }
 
     private func open(month: Date) {
