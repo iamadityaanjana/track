@@ -83,7 +83,9 @@ struct CalendarView: View {
                     .background(Color.black)
                     .offset(x: monthDrag)
                     .shadow(color: .black.opacity(0.35), radius: 16, x: -8, y: 0)
-                    .simultaneousGesture(popGesture(offset: $monthDrag, onClose: returnToDays))
+                    .simultaneousGesture(popGesture(offset: $monthDrag) {
+                        returnToDays(animated: false)
+                    })
                     .transition(.move(edge: .trailing))
             }
 
@@ -94,7 +96,9 @@ struct CalendarView: View {
                 .background(Color.black)
                 .offset(x: dayDrag)
                 .shadow(color: .black.opacity(0.35), radius: 16, x: -8, y: 0)
-                .simultaneousGesture(popGesture(offset: $dayDrag, onClose: returnFromDay))
+                .simultaneousGesture(popGesture(offset: $dayDrag) {
+                    returnFromDay(animated: false)
+                })
                 .transition(.move(edge: .trailing))
             }
         }
@@ -417,12 +421,7 @@ struct CalendarView: View {
                         offset.wrappedValue = screenWidth
                     }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
-                        var transaction = Transaction()
-                        transaction.disablesAnimations = true
-                        withTransaction(transaction) {
-                            onClose()
-                            offset.wrappedValue = 0
-                        }
+                        onClose()
                     }
                 } else {
                     withAnimation(.spring(response: 0.32, dampingFraction: 0.92)) {
@@ -432,18 +431,32 @@ struct CalendarView: View {
             }
     }
 
-    private func returnToDays() {
-        monthDrag = 0
+    private func returnToDays(animated: Bool = true) {
         centeredDay = lastSelectedDay
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.92)) {
-            screen = .days
+        setScreen(.days, animated: animated)
+        DispatchQueue.main.async {
+            monthDrag = 0
         }
     }
 
-    private func returnFromDay() {
-        dayDrag = 0
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.92)) {
-            screen = .days
+    private func returnFromDay(animated: Bool = true) {
+        setScreen(.days, animated: animated)
+        DispatchQueue.main.async {
+            dayDrag = 0
+        }
+    }
+
+    private func setScreen(_ newScreen: CalendarScreen, animated: Bool) {
+        if animated {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.92)) {
+                screen = newScreen
+            }
+        } else {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                screen = newScreen
+            }
         }
     }
 
