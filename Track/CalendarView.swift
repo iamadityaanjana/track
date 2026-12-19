@@ -6,14 +6,15 @@ private enum CalendarScreen {
     case day(Date)
 }
 
-private let tileHeight: CGFloat = 188
 private let tileSpacing: CGFloat = 8
 private let tileRadius: CGFloat = 26
-private let tilePitch: CGFloat = tileHeight + tileSpacing
 private let taskPillSpacing: CGFloat = 4
-private let taskPillGap: CGFloat = 10
-private let taskPillHeight: CGFloat = (tileHeight - taskPillGap * 2 - taskPillSpacing * 3) / 4
+private let taskPillGap: CGFloat = 5
+private let taskPillHeight: CGFloat = 36
+private let tileHeight: CGFloat = taskPillHeight * 4 + taskPillGap * 2 + taskPillSpacing * 3
+private let tilePitch: CGFloat = tileHeight + tileSpacing
 private let taskPillRadius: CGFloat = 8
+private let taskPillOuterRadius: CGFloat = tileRadius - taskPillGap
 private let highlightLiftFraction: CGFloat = 0.12
 
 struct CalendarView: View {
@@ -545,7 +546,9 @@ private struct DayRow: View {
                         TaskRow(
                             task: task,
                             isPast: currentIndex.map { index < $0 } ?? false,
-                            isCurrent: index == currentIndex
+                            isCurrent: index == currentIndex,
+                            roundsTopTrailing: index == 0,
+                            roundsBottomTrailing: index == visibleTasks.count - 1 && visibleTasks.count == visibleTaskLimit
                         )
                         .frame(height: taskPillHeight)
                     }
@@ -575,12 +578,12 @@ struct TaskRow: View {
     let task: TrackTask
     var isPast: Bool = false
     var isCurrent: Bool = false
+    var roundsTopTrailing: Bool = false
+    var roundsBottomTrailing: Bool = false
 
     var body: some View {
         HStack(spacing: 8) {
-            PhosphorImage(icon: task.icon, size: 14)
-                .frame(width: 24, height: 24)
-                .background(task.icon.color.opacity(0.18), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            PhosphorImage(icon: task.icon, size: 16)
 
             Text(task.title)
                 .font(.system(size: 15, weight: .medium))
@@ -598,16 +601,23 @@ struct TaskRow: View {
         .frame(maxWidth: .infinity)
         .frame(height: taskPillHeight)
         .background(
-            RoundedRectangle(cornerRadius: taskPillRadius, style: .continuous)
-                .fill(Color(white: 0.12))
+            UnevenRoundedRectangle(
+                topLeadingRadius: taskPillRadius,
+                bottomLeadingRadius: taskPillRadius,
+                bottomTrailingRadius: roundsBottomTrailing ? taskPillOuterRadius : taskPillRadius,
+                topTrailingRadius: roundsTopTrailing ? taskPillOuterRadius : taskPillRadius,
+                style: .continuous
+            )
+            .fill(Color(white: 0.12))
         )
-        .padding(.trailing, 10)
+        .padding(.leading, isCurrent ? 0 : 12)
+        .padding(.trailing, isCurrent ? 12 : 0)
         .overlay(alignment: .trailing) {
             if isCurrent {
                 Circle()
-                    .fill(Color(white: 0.75))
+                    .fill(Color(white: 0.7))
                     .frame(width: 5, height: 5)
-                    .offset(x: 8)
+                    .padding(.trailing, 3)
             }
         }
         .opacity(isPast ? 0.35 : 1)
