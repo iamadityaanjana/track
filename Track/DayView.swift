@@ -7,7 +7,12 @@ struct DayView: View {
     let onClose: () -> Void
 
     @State private var editor: TaskEditor?
+    @State private var editorHeight: CGFloat = 360
     @State private var taskPendingDelete: TrackTask?
+    @State private var swipedTaskID: UUID?
+
+    private let blue = Color(red: 0.18, green: 0.52, blue: 0.96)
+    private let ink = Color(red: 0.10, green: 0.12, blue: 0.16)
 
     private var tasks: [TrackTask] {
         store.tasks(on: date)
@@ -25,59 +30,89 @@ struct DayView: View {
             header
                 .padding(.horizontal, 18)
                 .padding(.top, 8)
-                .padding(.bottom, 22)
+                .padding(.bottom, 18)
 
             if tasks.isEmpty {
                 Spacer()
-                Text("No Events")
-                    .font(.system(size: 16))
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity)
+                VStack(spacing: 8) {
+                    Text("Nothing planned")
+                        .font(AppFont.semibold(20))
+                        .foregroundStyle(ink)
+                    Text("Add a task for this day.")
+                        .font(AppFont.regular(15))
+                        .foregroundStyle(ink.opacity(0.48))
+                }
+                .frame(maxWidth: .infinity)
                 Spacer()
             } else {
-                List {
-                    ForEach(tasks) { task in
-                        DayTaskRow(task: task)
-                            .listRowInsets(EdgeInsets(top: 0, leading: 18, bottom: 0, trailing: 18))
-                            .listRowBackground(Color(.systemBackground))
-                            .listRowSeparator(.hidden)
-                            .onTapGesture {
-                                editor = .edit(task)
-                            }
-                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                Button(role: .destructive) {
-                                    taskPendingDelete = task
-                                } label: {
-                                    Text("Delete")
+                TimelineView(.periodic(from: .now, by: 30)) { context in
+                    ScrollView(showsIndicators: false) {
+                        VStack(alignment: .leading, spacing: 18) {
+                            ForEach(DayPeriod.allCases) { period in
+                                let items = tasks.filter { DayPeriod.of($0.start(on: date)) == period }
+                                if !items.isEmpty {
+                                    VStack(alignment: .leading, spacing: 10) {
+                                        Text(period.title)
+                                            .font(AppFont.medium(15))
+                                            .foregroundStyle(ink.opacity(0.42))
+
+                                        VStack(spacing: 8) {
+                                            ForEach(items) { task in
+                                                DayTaskRow(
+                                                    task: task,
+                                                    day: date,
+                                                    moment: task.moment(on: date, now: context.date),
+                                                    isOpen: swipedTaskID == task.id,
+                                                    onTap: {
+                                                        if swipedTaskID == task.id {
+                                                            swipedTaskID = nil
+                                                        } else {
+                                                            editor = .edit(task)
+                                                        }
+                                                    },
+                                                    onSwipe: { open in
+                                                        swipedTaskID = open ? task.id : (swipedTaskID == task.id ? nil : swipedTaskID)
+                                                    },
+                                                    onDelete: {
+                                                        swipedTaskID = nil
+                                                        taskPendingDelete = task
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
+                        }
+                        .padding(16)
+                        .background(.white, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                        .padding(.horizontal, 18)
+                        .padding(.bottom, 12)
                     }
                 }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .scrollIndicators(.hidden)
             }
 
             Button {
                 editor = .add
             } label: {
                 Text("Add Task")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(Color(.systemBackground))
+                    .font(AppFont.semibold(16))
+                    .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
-                    .background(Color.primary, in: Capsule())
+                    .background(blue, in: Capsule())
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 18)
             .padding(.bottom, 16)
         }
-        .background(Color(.systemBackground))
+        .background(Color(red: 0.96, green: 0.96, blue: 0.97))
         .sheet(item: $editor) { item in
-            AddTaskView(date: date, task: item.task) {
+            AddTaskView(date: date, task: item.task, sheetHeight: $editorHeight) {
                 editor = nil
             }
-            .presentationDetents([.height(340)])
+            .presentationDetents([.height(editorHeight)])
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(28)
             .presentationBackground(Color(.systemGroupedBackground))
@@ -128,27 +163,32 @@ struct DayView: View {
         HStack {
             Button(action: onClose) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 18, weight: .light))
-                    .foregroundStyle(.primary)
+                    .font(AppFont.regular(18))
+                    .foregroundStyle(ink)
                     .frame(width: 36, height: 36)
             }
             .buttonStyle(.plain)
 
             Spacer()
 
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(Color(.systemBackground))
-                    .frame(width: 7, height: 7)
-                Text(dateTitle)
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(Color(.systemBackground))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 10)
-            .background(Color.primary, in: Capsule())
+            Text(dateTitle)
+                .font(AppFont.medium(16))
+                .foregroundStyle(ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 10)
+                .background(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.45, green: 0.78, blue: 0.98),
+                            Color(red: 0.78, green: 0.90, blue: 0.99)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    in: Capsule()
+                )
 
             Spacer()
 
@@ -156,8 +196,8 @@ struct DayView: View {
                 editor = .add
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 20, weight: .light))
-                    .foregroundStyle(.primary)
+                    .font(AppFont.regular(20))
+                    .foregroundStyle(ink)
                     .frame(width: 36, height: 36)
             }
             .buttonStyle(.plain)
@@ -186,38 +226,97 @@ private enum TaskEditor: Identifiable {
 
 private struct DayTaskRow: View {
     let task: TrackTask
+    let day: Date
+    let moment: TaskMoment
+    let isOpen: Bool
+    let onTap: () -> Void
+    let onSwipe: (Bool) -> Void
+    let onDelete: () -> Void
+
+    @State private var offset: CGFloat = 0
+
+    private let ink = Color(red: 0.10, green: 0.12, blue: 0.16)
+    private let deleteWidth: CGFloat = 84
 
     var body: some View {
-        HStack(spacing: 14) {
-            PhosphorImage(icon: task.icon, size: 22, tinted: false)
-                .frame(width: 24)
+        ZStack(alignment: .trailing) {
+            Button(action: onDelete) {
+                Text("Delete")
+                    .font(AppFont.semibold(14))
+                    .foregroundStyle(.white)
+                    .frame(width: deleteWidth)
+                    .frame(maxHeight: .infinity)
+                    .background(Color(red: 0.90, green: 0.28, blue: 0.28))
+            }
+            .buttonStyle(.plain)
+            .opacity(offset < -10 ? 1 : 0)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(task.title)
-                    .font(.system(size: 17))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                if task.repeatRule != .never {
-                    Text(task.repeatRule.title)
-                        .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
+            HStack(spacing: 14) {
+                PhosphorImage(icon: task.icon, size: 22)
+                    .frame(width: 28, height: 28)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(task.title)
+                        .font(AppFont.semibold(17))
+                        .foregroundStyle(ink)
+                        .lineLimit(1)
+                    Text(task.plannedText(on: day))
+                        .font(AppFont.regular(14))
+                        .foregroundStyle(ink.opacity(0.42))
+                    if task.repeatRule != .never {
+                        Text(task.repeatRule.title)
+                            .font(AppFont.medium(12))
+                            .foregroundStyle(ink.opacity(0.42))
+                    }
+                }
+
+                Spacer(minLength: 8)
+
+                Image(systemName: "chevron.right")
+                    .font(AppFont.semibold(13))
+                    .foregroundStyle(ink.opacity(0.28))
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 16)
+                        .overlay {
+                if moment == .past {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(Color(white: 0.92), lineWidth: 1)
+                } else {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(
+                            moment == .current
+                                ? Color(red: 0.22, green: 0.72, blue: 0.38)
+                                : Color(red: 0.45, green: 0.78, blue: 0.98),
+                            style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])
+                        )
                 }
             }
-
-            Spacer(minLength: 8)
-
-            Text(task.timeRangeText)
-                .font(.system(size: 15))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+            .offset(x: offset)
+            .gesture(
+                DragGesture(minimumDistance: 18)
+                    .onChanged { value in
+                        guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                        let start = isOpen ? -deleteWidth : 0
+                        offset = min(0, max(-deleteWidth, start + value.translation.width))
+                    }
+                    .onEnded { value in
+                        let shouldOpen = offset < -deleteWidth / 2 || value.predictedEndTranslation.width < -deleteWidth
+                        withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+                            offset = shouldOpen ? -deleteWidth : 0
+                        }
+                        onSwipe(shouldOpen)
+                    }
+            )
+            .onTapGesture(perform: onTap)
         }
-        .padding(.vertical, 14)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(Color(.separator))
-                .frame(height: 1)
-                .padding(.leading, 38)
+        .onChange(of: isOpen) { _, open in
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+                offset = open ? -deleteWidth : 0
+            }
         }
-        .contentShape(Rectangle())
+        .onAppear {
+            offset = isOpen ? -deleteWidth : 0
+        }
     }
 }

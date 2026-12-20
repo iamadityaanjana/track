@@ -15,6 +15,14 @@
 		C3E60AD4219F6133C8E5F401 /* DayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3E60AD4219F6133C8E5F402 /* DayView.swift */; };
 		D4F71BE532A07244D9F60501 /* TaskIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4F71BE532A07244D9F60502 /* TaskIcon.swift */; };
 		E5082CF643B18355EA071601 /* AddTaskView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5082CF643B18355EA071602 /* AddTaskView.swift */; };
+		A7B18C204E91D533C6F4A101 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7B18C204E91D533C6F4A102 /* MainView.swift */; };
+		A8C19D314F02E644D7F5B201 /* AthleteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8C19D314F02E644D7F5B202 /* AthleteStore.swift */; };
+		A8C19D314F02E644D7F5B203 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8C19D314F02E644D7F5B204 /* OnboardingView.swift */; };
+		B9D20E425013F755E8A6C301 /* AppFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9D20E425013F755E8A6C302 /* AppFont.swift */; };
+		B9D20E425013F755E8A6C303 /* OpenSauceSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B9D20E425013F755E8A6C304 /* OpenSauceSans-Regular.ttf */; };
+		B9D20E425013F755E8A6C305 /* OpenSauceSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B9D20E425013F755E8A6C306 /* OpenSauceSans-Medium.ttf */; };
+		B9D20E425013F755E8A6C307 /* OpenSauceSans-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B9D20E425013F755E8A6C308 /* OpenSauceSans-SemiBold.ttf */; };
+		B9D20E425013F755E8A6C309 /* OpenSauceSans-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B9D20E425013F755E8A6C30A /* OpenSauceSans-Bold.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -27,6 +35,15 @@
 		C3E60AD4219F6133C8E5F402 /* DayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayView.swift; sourceTree = "<group>"; };
 		D4F71BE532A07244D9F60502 /* TaskIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskIcon.swift; sourceTree = "<group>"; };
 		E5082CF643B18355EA071602 /* AddTaskView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddTaskView.swift; sourceTree = "<group>"; };
+		A7B18C204E91D533C6F4A102 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
+		A8C19D314F02E644D7F5B202 /* AthleteStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AthleteStore.swift; sourceTree = "<group>"; };
+		A8C19D314F02E644D7F5B204 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		B9D20E425013F755E8A6C302 /* AppFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppFont.swift; sourceTree = "<group>"; };
+		B9D20E425013F755E8A6C30B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B9D20E425013F755E8A6C304 /* OpenSauceSans-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/OpenSauceSans-Regular.ttf"; sourceTree = "<group>"; };
+		B9D20E425013F755E8A6C306 /* OpenSauceSans-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/OpenSauceSans-Medium.ttf"; sourceTree = "<group>"; };
+		B9D20E425013F755E8A6C308 /* OpenSauceSans-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/OpenSauceSans-SemiBold.ttf"; sourceTree = "<group>"; };
+		B9D20E425013F755E8A6C30A /* OpenSauceSans-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/OpenSauceSans-Bold.ttf"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -66,6 +83,15 @@
 				C3E60AD4219F6133C8E5F402 /* DayView.swift */,
 				D4F71BE532A07244D9F60502 /* TaskIcon.swift */,
 				E5082CF643B18355EA071602 /* AddTaskView.swift */,
+				A7B18C204E91D533C6F4A102 /* MainView.swift */,
+				A8C19D314F02E644D7F5B202 /* AthleteStore.swift */,
+				A8C19D314F02E644D7F5B204 /* OnboardingView.swift */,
+				B9D20E425013F755E8A6C302 /* AppFont.swift */,
+				B9D20E425013F755E8A6C30B /* Info.plist */,
+				B9D20E425013F755E8A6C304 /* OpenSauceSans-Regular.ttf */,
+				B9D20E425013F755E8A6C306 /* OpenSauceSans-Medium.ttf */,
+				B9D20E425013F755E8A6C308 /* OpenSauceSans-SemiBold.ttf */,
+				B9D20E425013F755E8A6C30A /* OpenSauceSans-Bold.ttf */,
 				XX0182E36293E7A95A811DXX /* Assets.xcassets */,
 			);
 			path = Track;
@@ -132,6 +158,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				XX4CDD7BDA9527231FD154XX /* Assets.xcassets in Resources */,
+				B9D20E425013F755E8A6C303 /* OpenSauceSans-Regular.ttf in Resources */,
+				B9D20E425013F755E8A6C305 /* OpenSauceSans-Medium.ttf in Resources */,
+				B9D20E425013F755E8A6C307 /* OpenSauceSans-SemiBold.ttf in Resources */,
+				B9D20E425013F755E8A6C309 /* OpenSauceSans-Bold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -149,6 +179,10 @@
 				C3E60AD4219F6133C8E5F401 /* DayView.swift in Sources */,
 				D4F71BE532A07244D9F60501 /* TaskIcon.swift in Sources */,
 				E5082CF643B18355EA071601 /* AddTaskView.swift in Sources */,
+				A7B18C204E91D533C6F4A101 /* MainView.swift in Sources */,
+				A8C19D314F02E644D7F5B201 /* AthleteStore.swift in Sources */,
+				A8C19D314F02E644D7F5B203 /* OnboardingView.swift in Sources */,
+				B9D20E425013F755E8A6C301 /* AppFont.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -165,6 +199,7 @@
 				DEVELOPMENT_TEAM = 8YSV345VKB;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Track/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Track;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -315,6 +350,7 @@
 				DEVELOPMENT_TEAM = 8YSV345VKB;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Track/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Track;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

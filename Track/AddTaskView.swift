@@ -7,15 +7,16 @@ struct AddTaskView: View {
 
     let date: Date
     var task: TrackTask? = nil
+    var sheetHeight: Binding<CGFloat>? = nil
     var onClose: (() -> Void)? = nil
 
     @State private var title = ""
     @State private var start = Date()
     @State private var end = Date().addingTimeInterval(3600)
     @State private var repeatRule: RepeatRule = .never
-    @State private var icon = TaskIcon.named("barbell")
+    @State private var icon = TaskIcon.named("dumbbell.fill")
     @State private var showingIcons = false
-    @State private var showingRepeat = false
+    @State private var editingTime: EditingTime?
     @State private var didLoad = false
     @FocusState private var titleFocused: Bool
 
@@ -41,9 +42,14 @@ struct AddTaskView: View {
         }
         .background(Color(.systemGroupedBackground))
         .fixedSize(horizontal: false, vertical: true)
-        .presentationDetents([.height(340)])
-        .preferredColorScheme(.dark)
-        .onAppear(perform: loadIfNeeded)
+        .preferredColorScheme(.light)
+        .onAppear {
+            loadIfNeeded()
+            sheetHeight?.wrappedValue = 360
+        }
+        .onChange(of: editingTime) { _, value in
+            sheetHeight?.wrappedValue = value == nil ? 360 : 680
+        }
         .onChange(of: start) { _, newStart in
             if end <= newStart {
                 end = newStart.addingTimeInterval(3600)
@@ -56,21 +62,13 @@ struct AddTaskView: View {
                 .presentationCornerRadius(28)
                 .presentationBackground(Color(.systemGroupedBackground))
         }
-        .confirmationDialog("Repeat", isPresented: $showingRepeat, titleVisibility: .visible) {
-            ForEach(RepeatRule.allCases) { rule in
-                Button(rule.shortTitle) {
-                    repeatRule = rule
-                }
-            }
-            Button("Cancel", role: .cancel) {}
-        }
     }
 
     private var header: some View {
         HStack {
             Button { close() } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(AppFont.semibold(15))
                     .foregroundStyle(.primary)
                     .frame(width: 36, height: 36)
                     .background(Color(.tertiarySystemFill), in: Circle())
@@ -81,7 +79,7 @@ struct AddTaskView: View {
 
             Button(action: save) {
                 Image(systemName: "checkmark")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(AppFont.bold(16))
                     .foregroundStyle(Color(.systemBackground))
                     .frame(width: 36, height: 36)
                     .background(canSave ? Color.primary : Color.primary.opacity(0.35), in: Circle())
@@ -94,7 +92,7 @@ struct AddTaskView: View {
     private var titleField: some View {
         HStack(spacing: 10) {
             TextField("", text: $title, prompt: Text("Title").foregroundStyle(.tertiary))
-                .font(.system(size: 20))
+                .font(AppFont.regular(20))
                 .foregroundStyle(.primary)
                 .focused($titleFocused)
                 .submitLabel(.done)
@@ -120,9 +118,19 @@ struct AddTaskView: View {
             divider
             timeRow(title: "Ends", selection: $end)
             divider
-            Button {
-                titleFocused = false
-                showingRepeat = true
+            Menu {
+                ForEach(RepeatRule.allCases) { rule in
+                    Button {
+                        repeatRule = rule
+                        titleFocused = false
+                    } label: {
+                        if repeatRule == rule {
+                            Label(rule.title, systemImage: "checkmark")
+                        } else {
+                            Text(rule.title)
+                        }
+                    }
+                }
             } label: {
                 HStack {
                     Text("Repeat")
@@ -131,11 +139,12 @@ struct AddTaskView: View {
                     Text(repeatRule.shortTitle)
                         .foregroundStyle(.secondary)
                     Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(AppFont.semibold(12))
                         .foregroundStyle(.tertiary)
                 }
                 .padding(.horizontal, 16)
                 .frame(height: 48)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
@@ -149,7 +158,9 @@ struct AddTaskView: View {
             .padding(.leading, 16)
     }
 
+    @ViewBuilder
     private func timeRow(title: String, selection: Binding<Date>) -> some View {
+        VStack(spacing: 0) {
         HStack(spacing: 8) {
             Text(title)
                 .foregroundStyle(.primary)
@@ -157,12 +168,33 @@ struct AddTaskView: View {
             DatePicker("", selection: selection, displayedComponents: .date)
                 .labelsHidden()
                 .datePickerStyle(.compact)
-            DatePicker("", selection: selection, displayedComponents: .hourAndMinute)
-                .labelsHidden()
-                .datePickerStyle(.compact)
+            Button {
+                titleFocused = false
+                let field: EditingTime = title == "Starts" ? .start : .end
+                withAnimation(.snappy) {
+                    editingTime = editingTime == field ? nil : field
+                }
+            } label: {
+                Text(selection.wrappedValue.formatted(date: .omitted, time: .shortened))
+                    .font(AppFont.medium(15))
+                    .foregroundStyle(.primary)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(Color(.tertiarySystemFill), in: Capsule())
+            }
+            .buttonStyle(.plain)
         }
         .padding(.horizontal, 16)
         .frame(height: 52)
+
+        if editingTime == (title == "Starts" ? .start : .end) {
+            DatePicker("", selection: selection, displayedComponents: .hourAndMinute)
+                .labelsHidden()
+                .datePickerStyle(.wheel)
+                .frame(maxWidth: .infinity)
+                .frame(height: 180)
+        }
+        }
     }
 
     private func loadIfNeeded() {
@@ -248,11 +280,11 @@ private struct IconPickerView: View {
         VStack(spacing: 0) {
             HStack {
                 Text("Icons")
-                    .font(.system(size: 22, weight: .semibold))
+                    .font(AppFont.semibold(22))
                     .foregroundStyle(.primary)
                 Spacer()
                 Button("Done") { dismiss() }
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(AppFont.semibold(16))
                     .foregroundStyle(.primary)
             }
             .padding(.horizontal, 20)
@@ -282,7 +314,7 @@ private struct IconPickerView: View {
                     ForEach(sections) { section in
                         VStack(alignment: .leading, spacing: 10) {
                             Text(section.title)
-                                .font(.system(size: 13, weight: .medium))
+                                .font(AppFont.medium(13))
                                 .foregroundStyle(.secondary)
                                 .padding(.leading, 4)
                             LazyVGrid(columns: columns, spacing: 10) {
@@ -301,7 +333,7 @@ private struct IconPickerView: View {
                     }
                     if sections.allSatisfy({ $0.icons.isEmpty }) {
                         Text("No icons found")
-                            .font(.system(size: 15))
+                            .font(AppFont.regular(15))
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity)
                             .padding(.top, 40)
@@ -313,7 +345,51 @@ private struct IconPickerView: View {
             .scrollDismissesKeyboard(.immediately)
         }
         .background(Color(.systemGroupedBackground))
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.light)
+    }
+}
+
+private enum EditingTime {
+    case start, end
+}
+
+struct AppleDurationWheel: UIViewRepresentable {
+    @Binding var seconds: Int
+    var maximumMinutes: Int = 59
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(seconds: $seconds)
+    }
+
+    func makeUIView(context: Context) -> UIDatePicker {
+        let picker = UIDatePicker()
+        picker.datePickerMode = .countDownTimer
+        picker.preferredDatePickerStyle = .wheels
+        picker.minuteInterval = 1
+        picker.countDownDuration = TimeInterval(max(seconds, 60))
+        picker.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
+        return picker
+    }
+
+    func updateUIView(_ picker: UIDatePicker, context: Context) {
+        context.coordinator.seconds = $seconds
+        let duration = TimeInterval(max(seconds, 0))
+        if abs(picker.countDownDuration - duration) > 0.5 {
+            picker.countDownDuration = duration
+        }
+        _ = maximumMinutes
+    }
+
+    final class Coordinator: NSObject {
+        var seconds: Binding<Int>
+
+        init(seconds: Binding<Int>) {
+            self.seconds = seconds
+        }
+
+        @objc func changed(_ picker: UIDatePicker) {
+            seconds.wrappedValue = Int(picker.countDownDuration.rounded())
+        }
     }
 }
 
