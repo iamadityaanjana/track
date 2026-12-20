@@ -1,13 +1,28 @@
 import Foundation
 
+struct PlanVersion: Codable, Equatable, Identifiable {
+    var id = UUID()
+    var date: Date
+    var reason: String
+    var plan: TrainingPlan
+}
+
 @Observable
 final class PlanStore {
     private(set) var plan: TrainingPlan?
+    private(set) var originalPlan: TrainingPlan?
+    private(set) var versions: [PlanVersion] = []
     private let fileURL: URL
+    private let originalURL: URL
+    private let versionsURL: URL
+
+    var canUndo: Bool { !versions.isEmpty }
 
     init() {
         let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         fileURL = folder.appendingPathComponent("training-plan.json")
+        originalURL = folder.appendingPathComponent("training-plan-original.json")
+        versionsURL = folder.appendingPathComponent("plan-versions.json")
         load()
     }
 
@@ -17,9 +32,44 @@ final class PlanStore {
         try? data.write(to: fileURL, options: .atomic)
     }
 
+    func rememberOriginal(_ plan: TrainingPlan) {
+        originalPlan = plan
+        versions = []
+        guard let data = try? JSONEncoder().encode(plan) else { return }
+        try? data.write(to: originalURL, options: .atomic)
+        try? FileManager.default.removeItem(at: versionsURL)
+    }
+
+    func checkpoint(_ reason: String) {
+        guard let plan else { return }
+        versions.append(PlanVersion(date: Date(), reason: reason, plan: plan))
+        if versions.count > 30 { versions.removeFirst(versions.count - 30) }
+        persistVersions()
+    }
+
+    @discardableResult
+    func undo() -> PlanVersion? {
+        guard let last = versions.popLast() else { return nil }
+        save(last.plan)
+        persistVersions()
+        return last
+    }
+
+    @discardableResult
+    func restoreOriginal() -> Bool {
+        guard let originalPlan else { return false }
+        checkpoint("Before restoring the original plan")
+        save(originalPlan)
+        return true
+    }
+
     func clear() {
         plan = nil
+        originalPlan = nil
+        versions = []
         try? FileManager.default.removeItem(at: fileURL)
+        try? FileManager.default.removeItem(at: originalURL)
+        try? FileManager.default.removeItem(at: versionsURL)
     }
 
     func updateSession(on date: Date, kind: SessionKind? = nil, mutate: (inout PlanSession) -> Void) -> PlanSession? {
@@ -117,7 +167,19 @@ final class PlanStore {
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: fileURL) else { return }
-        plan = try? JSONDecoder().decode(TrainingPlan.self, from: data)
+        if let data = try? Data(contentsOf: fileURL) {
+            plan = try? JSONDecoder().decode(TrainingPlan.self, from: data)
+        }
+        if let data = try? Data(contentsOf: originalURL) {
+            originalPlan = try? JSONDecoder().decode(TrainingPlan.self, from: data)
+        }
+        if let data = try? Data(contentsOf: versionsURL) {
+            versions = (try? JSONDecoder().decode([PlanVersion].self, from: data)) ?? []
+        }
+    }
+
+    private func persistVersions() {
+        guard let data = try? JSONEncoder().encode(versions) else { return }
+        try? data.write(to: versionsURL, options: .atomic)
     }
 }

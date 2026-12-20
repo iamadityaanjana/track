@@ -8,6 +8,8 @@ struct TrackApp: App {
     @State private var aiSettings = AISettingsStore()
     @State private var chatStore = ChatStore()
     @State private var generator = PlanGenerator()
+    @State private var activity = ActivityStore()
+    @State private var health = HealthStore()
 
     var body: some Scene {
         WindowGroup {
@@ -18,6 +20,8 @@ struct TrackApp: App {
                 .environment(aiSettings)
                 .environment(chatStore)
                 .environment(generator)
+                .environment(activity)
+                .environment(health)
                 .environment(\.font, AppFont.regular(17))
                 .preferredColorScheme(.light)
         }

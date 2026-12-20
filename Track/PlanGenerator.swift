@@ -116,8 +116,39 @@ final class PlanGenerator {
             sessions: sessions.sorted { $0.date < $1.date }
         )
         planStore.save(plan)
+        planStore.rememberOriginal(plan)
         taskStore.replacePlanSessions(plan.sessions)
         return plan
+    }
+
+    /// Rebuilds one date range with the model and returns the merged plan without saving it.
+    func rebuild(
+        range: (Date, Date),
+        instruction: String,
+        profile: AthleteProfile,
+        settings: AISettingsStore,
+        current: TrainingPlan
+    ) async throws -> TrainingPlan {
+        let start = calendar.startOfDay(for: range.0)
+        let end = calendar.startOfDay(for: range.1)
+        let before = current.sessions.filter { $0.date < start }
+        let weeklyKm = before.filter { $0.date >= (calendar.date(byAdding: .day, value: -7, to: start) ?? start) }.compactMap(\.distanceKm).reduce(0, +)
+        let longest = current.sessions.filter { $0.date < start }.compactMap(\.distanceKm).max() ?? 0
+        let chunk = try await generateChunk(
+            profile: profile,
+            settings: settings,
+            range: (start, end),
+            chunkIndex: 1,
+            chunkCount: 1,
+            phase: phase(for: (start, end), profile: profile) + ". Coach instruction: " + instruction,
+            previousWeeklyKm: weeklyKm,
+            previousLongRunKm: longest
+        )
+        var merged = current
+        merged.sessions.removeAll { $0.date >= start && $0.date <= end }
+        merged.sessions.append(contentsOf: map(chunk, range: (start, end), profile: profile))
+        if end > merged.endDate { merged.endDate = end }
+        return ScheduleEngine.normalized(merged)
     }
 
     private func generateChunk(

@@ -167,6 +167,11 @@ final class AthleteStore {
         load()
     }
 
+    func update(_ mutate: (inout AthleteProfile) -> Void) {
+        mutate(&profile)
+        save()
+    }
+
     func complete(_ profile: AthleteProfile) {
         var saved = profile
         saved.completedOnboarding = true

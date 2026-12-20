@@ -6,6 +6,8 @@ struct PlanChatView: View {
     @Environment(TaskStore.self) private var taskStore
     @Environment(AthleteStore.self) private var athlete
     @Environment(ChatStore.self) private var chatStore
+    @Environment(ActivityStore.self) private var activity
+    @Environment(HealthStore.self) private var health
 
     @Bindable var coach: PlanCoach
     var generator: PlanGenerator
@@ -23,7 +25,8 @@ struct PlanChatView: View {
         "What is today's session?",
         "Make tomorrow a rest day",
         "Move Saturday's long run",
-        "Open the calendar",
+        "How is my race prediction?",
+        "Review my last week",
     ]
 
     var body: some View {
@@ -119,10 +122,12 @@ struct PlanChatView: View {
                                             .liquidGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                                     }
                                 } else {
-                                    Text(message.text)
-                                        .font(AppFont.regular(15))
-                                        .foregroundStyle(Color(white: 0.28))
-                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                    VStack(alignment: .leading, spacing: 10) {
+                                        MarkdownText(text: message.text)
+                                        ForEach(Array(message.widgets.enumerated()), id: \.offset) { _, widget in
+                                            ChatWidgetView(widget: widget, coach: coach)
+                                        }
+                                    }
                                 }
                             }
                             if coach.isSending {
@@ -264,10 +269,7 @@ struct PlanChatView: View {
             .liquidGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
             if !coach.liveText.isEmpty {
-                Text(coach.liveText)
-                    .font(AppFont.regular(15))
-                    .foregroundStyle(Color(white: 0.28))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                MarkdownText(text: coach.liveText)
             }
         }
     }
@@ -438,7 +440,9 @@ extension PlanChatView {
             planStore: planStore,
             taskStore: taskStore,
             athlete: athlete,
-            generator: generator
+            generator: generator,
+            activity: activity,
+            health: health
         )
     }
 }

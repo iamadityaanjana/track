@@ -35,6 +35,14 @@
 		D2B31A647235B977A0C8E505 /* PlanChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2B31A647235B977A0C8E506 /* PlanChatView.swift */; };
 		E3C42B758346C088B1D9F601 /* LocalDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3C42B758346C088B1D9F602 /* LocalDatabase.swift */; };
 		F4D53C869457D199C2EAA701 /* Glass.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4D53C869457D199C2EAA702 /* Glass.swift */; };
+		E7A10000000000000000B01 /* ScheduleEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A10000000000000000F01 /* ScheduleEngine.swift */; };
+		E7A20000000000000000B01 /* ActivityStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A20000000000000000F01 /* ActivityStore.swift */; };
+		E7A30000000000000000B01 /* HealthStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A30000000000000000F01 /* HealthStore.swift */; };
+		E7A40000000000000000B01 /* RacePredictor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A40000000000000000F01 /* RacePredictor.swift */; };
+		E7A50000000000000000B01 /* ChatFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A50000000000000000F01 /* ChatFormat.swift */; };
+		E7A60000000000000000B01 /* ChatWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A60000000000000000F01 /* ChatWidgets.swift */; };
+		E7A70000000000000000B01 /* ProgressDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A70000000000000000F01 /* ProgressDashboard.swift */; };
+		E7A90000000000000000B01 /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E7A90000000000000000F01 /* HealthKit.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -68,6 +76,15 @@
 		D2B31A647235B977A0C8E506 /* PlanChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanChatView.swift; sourceTree = "<group>"; };
 		E3C42B758346C088B1D9F602 /* LocalDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalDatabase.swift; sourceTree = "<group>"; };
 		F4D53C869457D199C2EAA702 /* Glass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glass.swift; sourceTree = "<group>"; };
+		E7A10000000000000000F01 /* ScheduleEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleEngine.swift; sourceTree = "<group>"; };
+		E7A20000000000000000F01 /* ActivityStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityStore.swift; sourceTree = "<group>"; };
+		E7A30000000000000000F01 /* HealthStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthStore.swift; sourceTree = "<group>"; };
+		E7A40000000000000000F01 /* RacePredictor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RacePredictor.swift; sourceTree = "<group>"; };
+		E7A50000000000000000F01 /* ChatFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatFormat.swift; sourceTree = "<group>"; };
+		E7A60000000000000000F01 /* ChatWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatWidgets.swift; sourceTree = "<group>"; };
+		E7A70000000000000000F01 /* ProgressDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressDashboard.swift; sourceTree = "<group>"; };
+		E7A80000000000000000F01 /* Track.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Track.entitlements; sourceTree = "<group>"; };
+		E7A90000000000000000F01 /* HealthKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = HealthKit.framework; path = System/Library/Frameworks/HealthKit.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -75,6 +92,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E7A90000000000000000B01 /* HealthKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -123,6 +141,14 @@
 				D2B31A647235B977A0C8E506 /* PlanChatView.swift */,
 				E3C42B758346C088B1D9F602 /* LocalDatabase.swift */,
 				F4D53C869457D199C2EAA702 /* Glass.swift */,
+				E7A10000000000000000F01 /* ScheduleEngine.swift */,
+				E7A20000000000000000F01 /* ActivityStore.swift */,
+				E7A30000000000000000F01 /* HealthStore.swift */,
+				E7A40000000000000000F01 /* RacePredictor.swift */,
+				E7A50000000000000000F01 /* ChatFormat.swift */,
+				E7A60000000000000000F01 /* ChatWidgets.swift */,
+				E7A70000000000000000F01 /* ProgressDashboard.swift */,
+				E7A80000000000000000F01 /* Track.entitlements */,
 				B9D20E425013F755E8A6C30B /* Info.plist */,
 				B9D20E425013F755E8A6C304 /* OpenSauceSans-Regular.ttf */,
 				B9D20E425013F755E8A6C306 /* OpenSauceSans-Medium.ttf */,
@@ -231,6 +257,13 @@
 				D2B31A647235B977A0C8E505 /* PlanChatView.swift in Sources */,
 				E3C42B758346C088B1D9F601 /* LocalDatabase.swift in Sources */,
 				F4D53C869457D199C2EAA701 /* Glass.swift in Sources */,
+				E7A10000000000000000B01 /* ScheduleEngine.swift in Sources */,
+				E7A20000000000000000B01 /* ActivityStore.swift in Sources */,
+				E7A30000000000000000B01 /* HealthStore.swift in Sources */,
+				E7A40000000000000000B01 /* RacePredictor.swift in Sources */,
+				E7A50000000000000000B01 /* ChatFormat.swift in Sources */,
+				E7A60000000000000000B01 /* ChatWidgets.swift in Sources */,
+				E7A70000000000000000B01 /* ProgressDashboard.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

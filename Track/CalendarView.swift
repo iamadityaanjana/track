@@ -776,7 +776,17 @@ struct TaskRow: View {
                 topTrailingRadius: roundsTopTrailing ? taskPillOuterRadius : taskPillRadius,
                 style: .continuous
             )
-            .fill(Color(white: 0.93))
+            .fill(Color(white: 0.985))
+            .overlay(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: taskPillRadius,
+                    bottomLeadingRadius: taskPillRadius,
+                    bottomTrailingRadius: roundsBottomTrailing ? taskPillOuterRadius : taskPillRadius,
+                    topTrailingRadius: roundsTopTrailing ? taskPillOuterRadius : taskPillRadius,
+                    style: .continuous
+                )
+                .stroke(Color(white: 0.90), lineWidth: 1)
+            )
         )
         .padding(.leading, isCurrent ? 0 : 12)
         .padding(.trailing, isCurrent ? 12 : 0)

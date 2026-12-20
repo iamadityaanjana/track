@@ -31,6 +31,7 @@ enum AIChatClient {
             "why": ["type": "string"],
             "warmup": ["type": "string"],
             "cooldown": ["type": "string"],
+            "time": ["type": "string", "description": "Start time HH:mm"],
         ], required: ["date"]),
         tool("move_session", "Move sessions from one date to another. Without kind, the whole day swaps with the target day. With kind, only that session moves and joins the target day.", [
             "fromDate": ["type": "string", "description": "YYYY-MM-DD"],
@@ -47,6 +48,8 @@ enum AIChatClient {
             "intensity": ["type": "string"],
             "purpose": ["type": "string"],
             "why": ["type": "string"],
+            "time": ["type": "string", "description": "Start time HH:mm"],
+            "exercises": ["type": "array", "items": ["type": "object", "properties": ["name": ["type": "string"], "sets": ["type": "integer"], "reps": ["type": "string"], "restSeconds": ["type": "integer"]]]],
         ], required: ["date", "kind", "title"]),
         tool("remove_session", "Remove one session from a date. The day becomes rest if nothing is left.", [
             "date": ["type": "string", "description": "YYYY-MM-DD"],
@@ -55,6 +58,88 @@ enum AIChatClient {
         tool("set_rest_day", "Turn a whole date into a rest day.", [
             "date": ["type": "string", "description": "YYYY-MM-DD"],
         ], required: ["date"]),
+        tool("show_day", "Show a day card in the chat with its sessions.", [
+            "date": ["type": "string", "description": "YYYY-MM-DD"],
+        ], required: ["date"]),
+        tool("show_week", "Show a week card in the chat.", [
+            "start": ["type": "string", "description": "Any date in the week, YYYY-MM-DD"],
+        ]),
+        tool("set_session_time", "Change the start time of a session.", [
+            "date": ["type": "string", "description": "YYYY-MM-DD"],
+            "kind": ["type": "string", "description": "run, gym, recovery"],
+            "time": ["type": "string", "description": "HH:mm 24h, or like 6pm"],
+        ], required: ["date", "time"]),
+        tool("replace_exercise", "Replace one exercise in a gym session, optionally changing sets and reps.", [
+            "date": ["type": "string", "description": "YYYY-MM-DD"],
+            "from": ["type": "string"],
+            "to": ["type": "string"],
+            "sets": ["type": "integer"],
+            "reps": ["type": "string"],
+        ], required: ["date", "from", "to"]),
+        tool("swap_days", "Swap all sessions between two dates.", [
+            "first": ["type": "string", "description": "YYYY-MM-DD"],
+            "second": ["type": "string", "description": "YYYY-MM-DD"],
+        ], required: ["first", "second"]),
+        tool("skip_session", "Skip a session and log it as missed. The day becomes rest.", [
+            "date": ["type": "string", "description": "YYYY-MM-DD"],
+            "kind": ["type": "string", "description": "run, gym, recovery"],
+        ], required: ["date"]),
+        tool("postpone_session", "Move a session to the next open day that respects recovery rules.", [
+            "date": ["type": "string", "description": "YYYY-MM-DD"],
+            "kind": ["type": "string", "description": "run, gym, recovery"],
+        ], required: ["date"]),
+        tool("duplicate_session", "Copy a session to another date.", [
+            "date": ["type": "string", "description": "YYYY-MM-DD"],
+            "kind": ["type": "string", "description": "run, gym, recovery"],
+            "toDate": ["type": "string", "description": "YYYY-MM-DD"],
+        ], required: ["date", "toDate"]),
+        tool("shift_schedule", "Preview moving every session from a date onward forward or back by N days. Needs athlete confirmation.", [
+            "days": ["type": "integer", "description": "Positive moves later, negative moves earlier"],
+            "from": ["type": "string", "description": "YYYY-MM-DD, default today"],
+        ], required: ["days"]),
+        tool("block_days", "Preview marking a date range unavailable (travel, illness, busy) and rehoming the key sessions. Needs confirmation.", [
+            "from": ["type": "string", "description": "YYYY-MM-DD"],
+            "to": ["type": "string", "description": "YYYY-MM-DD, default same as from"],
+            "reason": ["type": "string", "description": "Travel, Sick, Busy"],
+        ], required: ["from"]),
+        tool("regenerate_range", "Preview rebuilding a date range with the plan generator, for example after a goal change or several missed weeks. Needs confirmation.", [
+            "from": ["type": "string", "description": "YYYY-MM-DD"],
+            "to": ["type": "string", "description": "YYYY-MM-DD, default 14 days"],
+            "instruction": ["type": "string"],
+        ], required: ["from"]),
+        tool("change_goal", "Change a goal's target time or date and regenerate the plan.", [
+            "goal": ["type": "string", "description": "halfMarathon, tenK, fiveK, muscleBuilding, generalFitness"],
+            "performance": ["type": "string", "description": "e.g. 1:59:00"],
+            "date": ["type": "string", "description": "YYYY-MM-DD"],
+        ], required: ["goal"]),
+        tool("check_schedule", "Run deterministic checks: conflicts, recovery days, heavy legs before hard runs, weekly km jumps.", [:]),
+        tool("undo", "Undo the last plan change.", [:]),
+        tool("restore_original", "Preview restoring the plan as first generated.", [:]),
+        tool("mark_session", "Log a session as done or skipped, with optional actual minutes and km.", [
+            "date": ["type": "string", "description": "YYYY-MM-DD"],
+            "kind": ["type": "string"],
+            "status": ["type": "string", "description": "done or skipped"],
+            "minutes": ["type": "integer"],
+            "km": ["type": "number"],
+        ], required: ["date", "status"]),
+        tool("log_check_in", "Save today's readiness check-in. Scores are 1 (worst) to 5 (best).", [
+            "energy": ["type": "integer"],
+            "sleep": ["type": "integer"],
+            "soreness": ["type": "integer"],
+            "stress": ["type": "integer"],
+            "illness": ["type": "boolean"],
+            "note": ["type": "string"],
+        ]),
+        tool("training_stats", "Planned vs done, weekly km, streak, and a stats card.", [:]),
+        tool("weekly_review", "Last 7 days review: missed sessions, km, load, next week suggestion.", [:]),
+        tool("predict_race", "Predict the race time from real runs, PBs, consistency, and VO2 max, and compare with the goal.", [:]),
+        tool("health_summary", "Read Apple Health: resting HR, HRV, VO2 max, sleep, steps, recent workouts.", [:]),
+        tool("add_calendar_task", "Add a personal calendar task.", [
+            "date": ["type": "string", "description": "YYYY-MM-DD"],
+            "title": ["type": "string"],
+            "time": ["type": "string", "description": "HH:mm"],
+            "durationMinutes": ["type": "integer"],
+        ], required: ["date", "title"]),
         tool("list_calendar_day", "Read calendar tasks on one date.", [
             "date": ["type": "string", "description": "YYYY-MM-DD"],
         ], required: ["date"]),

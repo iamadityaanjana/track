@@ -7,12 +7,15 @@ struct MainView: View {
     @Environment(AISettingsStore.self) private var settings
     @Environment(ChatStore.self) private var chatStore
     @Environment(PlanGenerator.self) private var generator
+    @Environment(ActivityStore.self) private var activity
+    @Environment(HealthStore.self) private var health
 
     let onOpenCalendar: () -> Void
 
     @State private var selectedDay = Calendar.current.startOfDay(for: Date())
     @State private var showingSettings = false
     @State private var showingChat = false
+    @State private var showingProgress = false
     @State private var selectedSession: PlanSession?
     @State private var updatesRange: UpdatesRange = .daily
     @State private var coach = PlanCoach()
@@ -137,19 +140,22 @@ struct MainView: View {
                 Color.black.opacity(0.001)
                     .ignoresSafeArea()
                     .onTapGesture { closeComposer() }
+            }
 
-                composerBar
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 10)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            } else {
-                chatButton
-                    .padding(.trailing, 20)
-                    .padding(.bottom, 18)
-                    .transition(.scale.combined(with: .opacity))
+            VStack(spacing: 10) {
+                Spacer()
+                if showingComposer {
+                    composerBar
+                        .padding(.horizontal, 14)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                menuBar
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 6)
             }
         }
         .sheet(isPresented: $showingSettings) { SettingsView() }
+        .sheet(isPresented: $showingProgress) { ProgressDashboard() }
         .sheet(item: $selectedSession) { session in
             SessionDetailView(session: session)
                 .presentationDetents([.medium, .large])
@@ -211,10 +217,36 @@ struct MainView: View {
             }
 
             Spacer()
-
-            circleButton("gearshape") { showingSettings = true }
-            circleButton("calendar", action: onOpenCalendar)
         }
+    }
+
+    private var menuBar: some View {
+        HStack(spacing: 0) {
+            menuItem("calendar", "Calendar", action: onOpenCalendar)
+            menuItem("chart.bar", "Progress") { showingProgress = true }
+            menuItem("sparkles", "Coach", action: openComposer)
+            menuItem("gearshape", "Settings") { showingSettings = true }
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 64)
+        .liquidGlass(in: Capsule(), interactive: true)
+        .shadow(color: .black.opacity(0.10), radius: 18, y: 8)
+    }
+
+    private func menuItem(_ icon: String, _ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(AppFont.semibold(19))
+                Text(title)
+                    .font(AppFont.medium(11))
+            }
+            .foregroundStyle(ink)
+            .frame(maxWidth: .infinity)
+            .frame(height: 64)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private var titleBlock: some View {
@@ -419,19 +451,6 @@ struct MainView: View {
         .liquidGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
-    private var chatButton: some View {
-        Button(action: openComposer) {
-            Image(systemName: "sparkles")
-                .font(AppFont.semibold(21))
-                .foregroundStyle(.white)
-                .frame(width: 58, height: 58)
-                .liquidGlass(in: Circle(), tint: ink.opacity(0.85), interactive: true)
-                .shadow(color: .black.opacity(0.14), radius: 14, y: 6)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Ask the AI coach")
-    }
-
     private var composerBar: some View {
         HStack(spacing: 10) {
             TextField("Ask your coach...", text: $homeDraft, axis: .vertical)
@@ -485,17 +504,6 @@ struct MainView: View {
         .frame(maxWidth: .infinity, minHeight: 88, alignment: .topLeading)
         .background(.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .shadow(color: .black.opacity(0.06), radius: 10, y: 4)
-    }
-
-    private func circleButton(_ icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon)
-                .font(AppFont.medium(16))
-                .foregroundStyle(ink)
-                .frame(width: 40, height: 40)
-                .liquidGlass(in: Circle(), interactive: true)
-        }
-        .buttonStyle(.plain)
     }
 
     private var greeting: String {
@@ -618,7 +626,9 @@ struct MainView: View {
                 planStore: planStore,
                 taskStore: store,
                 athlete: athlete,
-                generator: generator
+                generator: generator,
+                activity: activity,
+                health: health
             )
         }
     }
@@ -687,6 +697,12 @@ private struct WeekArcLayout {
 
 private struct SessionDetailView: View {
     let session: PlanSession
+    @Environment(ActivityStore.self) private var activity
+    @Environment(PlanStore.self) private var planStore
+    @Environment(TaskStore.self) private var taskStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var moveDate = Date()
+    @State private var showingMove = false
     private let ink = Color(red: 0.07, green: 0.18, blue: 0.28)
 
     var body: some View {
@@ -700,6 +716,7 @@ private struct SessionDetailView: View {
                     .foregroundStyle(ink.opacity(0.6))
                 detail("Why this workout", session.why)
                 detail("Intensity", session.intensity.capitalized)
+                if let time = session.timeText { detail("Start", time) }
                 detail("Duration", session.durationMinutes > 0 ? "\(session.durationMinutes) min" : "—")
                 if let km = session.distanceKm { detail("Distance", String(format: "%.1f km", km)) }
                 if let pace = session.pace, !pace.isEmpty { detail("Pace", pace) }
@@ -721,12 +738,73 @@ private struct SessionDetailView: View {
                         .background(Color(white: 0.96), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
                 }
+                if session.kind != .rest {
+                    sessionActions
+                }
             }
             .padding(22)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(.white)
         .presentationBackground(.white)
+    }
+
+    private var sessionActions: some View {
+        let status = activity.log(for: session)?.status
+        return VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                Button {
+                    if status == .done { activity.clear(session) } else { activity.mark(session, status: .done) }
+                } label: {
+                    Label(status == .done ? "Done" : "Mark done", systemImage: status == .done ? "checkmark.circle.fill" : "checkmark.circle")
+                        .font(AppFont.semibold(14))
+                        .foregroundStyle(status == .done ? .white : ink)
+                        .frame(maxWidth: .infinity).frame(height: 42)
+                        .background(status == .done ? Color.green : Color(white: 0.94), in: Capsule())
+                }
+                Button {
+                    activity.mark(session, status: .skipped)
+                } label: {
+                    Label(status == .skipped ? "Skipped" : "Skip", systemImage: "forward.end")
+                        .font(AppFont.semibold(14))
+                        .foregroundStyle(ink)
+                        .frame(maxWidth: .infinity).frame(height: 42)
+                        .background(Color(white: 0.94), in: Capsule())
+                }
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                moveDate = session.date
+                withAnimation { showingMove.toggle() }
+            } label: {
+                Label("Move to another day", systemImage: "calendar.badge.clock")
+                    .font(AppFont.semibold(14))
+                    .foregroundStyle(ink)
+                    .frame(maxWidth: .infinity).frame(height: 42)
+                    .background(Color(white: 0.94), in: Capsule())
+            }
+            .buttonStyle(.plain)
+
+            if showingMove {
+                DatePicker("New day", selection: $moveDate, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                Button {
+                    planStore.checkpoint("Moved \(session.title)")
+                    if planStore.moveSession(from: session.date, to: moveDate, kind: session.kind) {
+                        taskStore.replacePlanSessions(planStore.plan?.sessions ?? [])
+                    }
+                    dismiss()
+                } label: {
+                    Text("Move \(session.title)").font(AppFont.semibold(14)).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity).frame(height: 42)
+                        .background(ink, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .disabled(Calendar.current.isDate(moveDate, inSameDayAs: session.date))
+            }
+        }
+        .padding(.top, 6)
     }
 
     private func detail(_ title: String, _ value: String) -> some View {

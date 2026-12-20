@@ -31,6 +31,23 @@ struct PlanSession: Codable, Equatable, Identifiable {
     var warmup: String
     var cooldown: String
     var exercises: [PlanExercise]
+    var startMinutes: Int?
+
+    var isHard: Bool {
+        let value = intensity.lowercased()
+        return value == "hard" || value == "race" || title.lowercased().contains("long")
+    }
+
+    var isHeavyLegs: Bool {
+        let names = exercises.map { $0.name.lowercased() }.joined(separator: " ")
+        return ["squat", "deadlift", "lunge", "leg press", "step-up", "step up"].contains { names.contains($0) }
+            && intensity.lowercased() != "easy"
+    }
+
+    var timeText: String? {
+        guard let startMinutes else { return nil }
+        return String(format: "%d:%02d", startMinutes / 60, startMinutes % 60)
+    }
 
     init(
         id: UUID = UUID(),
@@ -45,7 +62,8 @@ struct PlanSession: Codable, Equatable, Identifiable {
         pace: String? = nil,
         warmup: String = "",
         cooldown: String = "",
-        exercises: [PlanExercise] = []
+        exercises: [PlanExercise] = [],
+        startMinutes: Int? = nil
     ) {
         self.id = id
         self.date = date
@@ -60,6 +78,49 @@ struct PlanSession: Codable, Equatable, Identifiable {
         self.warmup = warmup
         self.cooldown = cooldown
         self.exercises = exercises
+        self.startMinutes = startMinutes
+    }
+}
+
+extension PlanSession {
+    enum CodingKeys: String, CodingKey {
+        case id, date, kind, title, purpose, why, intensity, durationMinutes, distanceKm, pace, warmup, cooldown, exercises, startMinutes
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        date = try container.decode(Date.self, forKey: .date)
+        kind = try container.decodeIfPresent(SessionKind.self, forKey: .kind) ?? .rest
+        title = try container.decodeIfPresent(String.self, forKey: .title) ?? "Session"
+        purpose = try container.decodeIfPresent(String.self, forKey: .purpose) ?? title
+        why = try container.decodeIfPresent(String.self, forKey: .why) ?? ""
+        intensity = try container.decodeIfPresent(String.self, forKey: .intensity) ?? "easy"
+        durationMinutes = try container.decodeIfPresent(Int.self, forKey: .durationMinutes) ?? 0
+        distanceKm = try container.decodeIfPresent(Double.self, forKey: .distanceKm)
+        pace = try container.decodeIfPresent(String.self, forKey: .pace)
+        warmup = try container.decodeIfPresent(String.self, forKey: .warmup) ?? ""
+        cooldown = try container.decodeIfPresent(String.self, forKey: .cooldown) ?? ""
+        exercises = try container.decodeIfPresent([PlanExercise].self, forKey: .exercises) ?? []
+        startMinutes = try container.decodeIfPresent(Int.self, forKey: .startMinutes)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(date, forKey: .date)
+        try container.encode(kind, forKey: .kind)
+        try container.encode(title, forKey: .title)
+        try container.encode(purpose, forKey: .purpose)
+        try container.encode(why, forKey: .why)
+        try container.encode(intensity, forKey: .intensity)
+        try container.encode(durationMinutes, forKey: .durationMinutes)
+        try container.encodeIfPresent(distanceKm, forKey: .distanceKm)
+        try container.encodeIfPresent(pace, forKey: .pace)
+        try container.encode(warmup, forKey: .warmup)
+        try container.encode(cooldown, forKey: .cooldown)
+        try container.encode(exercises, forKey: .exercises)
+        try container.encodeIfPresent(startMinutes, forKey: .startMinutes)
     }
 }
 

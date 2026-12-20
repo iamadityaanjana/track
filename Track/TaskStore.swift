@@ -172,7 +172,12 @@ final class TaskStore {
             let slot = slotsUsed[day, default: 0]
             slotsUsed[day] = slot + 1
             let hour = [7, 18, 12][min(slot, 2)]
-            let start = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: session.date) ?? session.date
+            let start: Date
+            if let minutes = session.startMinutes {
+                start = calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: session.date) ?? session.date
+            } else {
+                start = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: session.date) ?? session.date
+            }
             let minutes = session.kind == .rest ? 20 : max(session.durationMinutes, 20)
             let end = start.addingTimeInterval(TimeInterval(minutes * 60))
             let icon: TaskIcon

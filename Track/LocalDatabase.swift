@@ -31,6 +31,7 @@ struct StoredChatMessage: Codable, Equatable, Identifiable {
     var id: UUID
     var isUser: Bool
     var text: String
+    var widgets: [ChatWidget]?
 }
 
 struct AIUsageRecord: Codable, Equatable {
@@ -73,7 +74,7 @@ final class ChatStore {
             _ = startNew()
         }
         guard let id = activeID, let index = sessions.firstIndex(where: { $0.id == id }) else { return }
-        sessions[index].messages = messages.map { StoredChatMessage(id: $0.id, isUser: $0.isUser, text: $0.text) }
+        sessions[index].messages = messages.map { StoredChatMessage(id: $0.id, isUser: $0.isUser, text: $0.text, widgets: $0.widgets.isEmpty ? nil : $0.widgets) }
         sessions[index].updatedAt = Date()
         if let titleHint, sessions[index].title == "New chat" {
             sessions[index].title = String(titleHint.prefix(42))
