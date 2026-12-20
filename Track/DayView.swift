@@ -101,7 +101,7 @@ struct DayView: View {
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
-                    .background(blue, in: Capsule())
+                    .liquidGlass(in: Capsule(), tint: blue, interactive: true)
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 18)

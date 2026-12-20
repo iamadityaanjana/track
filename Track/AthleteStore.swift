@@ -45,6 +45,15 @@ enum FitnessGoal: String, Codable, CaseIterable, Identifiable {
         }
     }
 
+    var raceDistanceKm: Double? {
+        switch self {
+        case .halfMarathon: 21.1
+        case .tenK: 10
+        case .fiveK: 5
+        case .muscleBuilding, .generalFitness: nil
+        }
+    }
+
     var performancePrompt: String {
         switch self {
         case .halfMarathon: "Target finish, e.g. 1:45:00"
@@ -123,6 +132,8 @@ struct AthleteProfile: Codable, Equatable {
     var goals: [FitnessGoal] = []
     var targets: [GoalTarget] = []
     var weeklyAvailability = 4
+    var runDaysPerWeek: Int?
+    var gymDaysPerWeek: Int?
     var preferredWeekdays: [Int] = []
     var runningExperience: TrainingExperience?
     var currentPaceSecondsPerKm: Int?
@@ -148,7 +159,7 @@ final class AthleteStore {
     private(set) var profile = AthleteProfile()
     private let fileURL: URL
 
-    var needsOnboarding: Bool { (profile.onboardingVersion ?? 0) < 5 }
+    var needsOnboarding: Bool { (profile.onboardingVersion ?? 0) < 6 }
 
     init() {
         let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -159,7 +170,7 @@ final class AthleteStore {
     func complete(_ profile: AthleteProfile) {
         var saved = profile
         saved.completedOnboarding = true
-        saved.onboardingVersion = 5
+        saved.onboardingVersion = 6
         self.profile = saved
         save()
     }

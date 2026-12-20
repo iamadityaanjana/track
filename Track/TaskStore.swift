@@ -166,8 +166,13 @@ final class TaskStore {
     func replacePlanSessions(_ sessions: [PlanSession]) {
         tasks.removeAll { $0.planSessionID != nil }
         let calendar = Calendar.current
+        var slotsUsed: [Date: Int] = [:]
         for session in sessions {
-            let start = calendar.date(bySettingHour: 7, minute: 0, second: 0, of: session.date) ?? session.date
+            let day = calendar.startOfDay(for: session.date)
+            let slot = slotsUsed[day, default: 0]
+            slotsUsed[day] = slot + 1
+            let hour = [7, 18, 12][min(slot, 2)]
+            let start = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: session.date) ?? session.date
             let minutes = session.kind == .rest ? 20 : max(session.durationMinutes, 20)
             let end = start.addingTimeInterval(TimeInterval(minutes * 60))
             let icon: TaskIcon

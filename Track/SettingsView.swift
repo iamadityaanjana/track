@@ -37,7 +37,7 @@ struct SettingsView: View {
                                 }
                                 .padding(.horizontal, 16)
                                 .frame(height: 52)
-                                .background(.white.opacity(0.86), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .liquidGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: true)
                             }
                             .buttonStyle(.plain)
                         }
@@ -53,7 +53,7 @@ struct SettingsView: View {
                             .autocorrectionDisabled()
                             .padding(.horizontal, 16)
                             .frame(height: 52)
-                            .background(.white.opacity(0.86), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .liquidGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: true)
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
@@ -66,7 +66,7 @@ struct SettingsView: View {
                             .autocorrectionDisabled()
                             .padding(.horizontal, 16)
                             .frame(height: 52)
-                            .background(.white.opacity(0.86), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .liquidGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: true)
                     }
                 }
                 .padding(20)
@@ -82,12 +82,6 @@ struct SettingsView: View {
                         dismiss()
                     }
                     .font(AppFont.semibold(16))
-                }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Done") {
-                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-                    }
                 }
             }
             .onAppear {

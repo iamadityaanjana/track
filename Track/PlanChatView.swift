@@ -11,7 +11,6 @@ struct PlanChatView: View {
     var generator: PlanGenerator
     var onClose: () -> Void
     var onOpenCalendar: () -> Void
-    var initialPrompt: String = ""
 
     @State private var draft = ""
     @State private var showingHistory = false
@@ -72,8 +71,8 @@ struct PlanChatView: View {
                     Image(systemName: "line.3.horizontal")
                         .font(AppFont.semibold(16))
                         .foregroundStyle(ink)
-                        .frame(width: 36, height: 36)
-                        .background(.white.opacity(0.7), in: Circle())
+                        .frame(width: 40, height: 40)
+                        .liquidGlass(in: Circle(), interactive: true)
                 }
                 .buttonStyle(.plain)
 
@@ -87,8 +86,8 @@ struct PlanChatView: View {
                     Image(systemName: "xmark")
                         .font(AppFont.semibold(14))
                         .foregroundStyle(ink)
-                        .frame(width: 36, height: 36)
-                        .background(.white.opacity(0.7), in: Circle())
+                        .frame(width: 40, height: 40)
+                        .liquidGlass(in: Circle(), interactive: true)
                 }
                 .buttonStyle(.plain)
             }
@@ -96,7 +95,7 @@ struct PlanChatView: View {
             .padding(.top, 8)
             .padding(.bottom, 8)
 
-            if coach.messages.isEmpty {
+            if coach.messages.isEmpty && !coach.isSending {
                 Spacer()
                 Text("Ask about the plan,\nor change a session.")
                     .font(AppFont.semibold(24))
@@ -117,11 +116,7 @@ struct PlanChatView: View {
                                             .foregroundStyle(Color(white: 0.28))
                                             .padding(.horizontal, 14)
                                             .padding(.vertical, 11)
-                                            .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                                            .overlay {
-                                                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                                    .stroke(Color(white: 0.91), lineWidth: 1)
-                                            }
+                                            .liquidGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                                     }
                                 } else {
                                     Text(message.text)
@@ -131,9 +126,10 @@ struct PlanChatView: View {
                                 }
                             }
                             if coach.isSending {
-                                Text("Thinking")
-                                    .font(AppFont.medium(14))
-                                    .foregroundStyle(Color(red: 0.18, green: 0.48, blue: 0.78))
+                                liveCard
+                            }
+                            if generator.isGenerating {
+                                generationRow
                             }
                         }
                         .padding(.horizontal, 22)
@@ -142,6 +138,14 @@ struct PlanChatView: View {
                     }
                     .onTapGesture { focused = false }
                     .onChange(of: coach.messages.count) { _, _ in
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            proxy.scrollTo("bottom", anchor: .bottom)
+                        }
+                    }
+                    .onChange(of: coach.liveTick) { _, _ in
+                        proxy.scrollTo("bottom", anchor: .bottom)
+                    }
+                    .onAppear {
                         proxy.scrollTo("bottom", anchor: .bottom)
                     }
                 }
@@ -157,10 +161,9 @@ struct PlanChatView: View {
                                 Text(prompt)
                                     .font(AppFont.medium(12))
                                     .foregroundStyle(Color(white: 0.35))
-                                    .padding(.horizontal, 12)
+                                    .padding(.horizontal, 14)
                                     .padding(.vertical, 10)
-                                    .background(.white.opacity(0.8), in: Capsule())
-                                    .overlay { Capsule().stroke(Color(white: 0.90), lineWidth: 1) }
+                                    .liquidGlass(in: Capsule(), interactive: true)
                             }
                             .buttonStyle(.plain)
                         }
@@ -184,19 +187,8 @@ struct PlanChatView: View {
         }
         .background(chatBackground)
         .scrollDismissesKeyboard(.interactively)
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done") { focused = false }
-            }
-        }
         .onAppear {
             coach.attach(chatStore)
-            applyComposerSeed()
-            focused = false
-        }
-        .onChange(of: coach.composerSeed) { _, seed in
-            if !seed.isEmpty { applyComposerSeed() }
         }
         .onChange(of: coach.wantsCalendar) { _, wants in
             if wants, !coach.isSending {
@@ -219,19 +211,13 @@ struct PlanChatView: View {
                 .focused($focused)
                 .lineLimit(1...3)
                 .submitLabel(.send)
-                .onSubmit { Task { await send(draft) } }
-
-            if focused {
-                Button {
-                    focused = false
-                } label: {
-                    Image(systemName: "keyboard.chevron.compact.down")
-                        .font(AppFont.medium(16))
-                        .foregroundStyle(ink.opacity(0.7))
-                        .frame(width: 32, height: 32)
+                .onSubmit(submitFromKeyboard)
+                .onChange(of: draft) { _, value in
+                    if value.contains("\n") {
+                        draft = value.replacingOccurrences(of: "\n", with: "")
+                        submitFromKeyboard()
+                    }
                 }
-                .buttonStyle(.plain)
-            }
 
             Button {
                 Task { await send(draft) }
@@ -239,16 +225,64 @@ struct PlanChatView: View {
                 Image(systemName: "arrow.up")
                     .font(AppFont.bold(14))
                     .foregroundStyle(.white)
-                    .frame(width: 34, height: 34)
-                    .background(ink, in: Circle())
+                    .frame(width: 36, height: 36)
+                    .liquidGlass(in: Circle(), tint: ink, interactive: true)
             }
             .buttonStyle(.plain)
             .disabled(coach.isSending)
+            .opacity(coach.isSending ? 0.5 : 1)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(.white, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .padding(.leading, 18)
+        .padding(.trailing, 8)
+        .padding(.vertical, 8)
+        .liquidGlass(in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .shadow(color: .black.opacity(0.06), radius: 18, y: 8)
+    }
+
+    private var liveCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .tint(Color(red: 0.18, green: 0.48, blue: 0.78))
+                    Text(coach.liveStatus.isEmpty ? "Thinking" : coach.liveStatus)
+                        .font(AppFont.medium(13))
+                        .foregroundStyle(Color(red: 0.18, green: 0.48, blue: 0.78))
+                }
+                if !coach.liveThinking.isEmpty {
+                    Text(coach.liveThinking)
+                        .font(AppFont.regular(12))
+                        .foregroundStyle(Color(white: 0.45))
+                        .lineLimit(5)
+                        .truncationMode(.head)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .liquidGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+
+            if !coach.liveText.isEmpty {
+                Text(coach.liveText)
+                    .font(AppFont.regular(15))
+                    .foregroundStyle(Color(white: 0.28))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private var generationRow: some View {
+        HStack(spacing: 8) {
+            ProgressView()
+                .controlSize(.mini)
+            Text(generator.progressText.isEmpty ? "Generating your plan" : generator.progressText)
+                .font(AppFont.medium(13))
+                .foregroundStyle(Color(white: 0.35))
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .liquidGlass(in: Capsule())
     }
 
     private var chatBackground: some View {
@@ -355,15 +389,15 @@ private struct ChatSidePanel: View {
         }
         .frame(width: 334)
         .frame(maxHeight: .infinity)
-        .background(Color(white: 0.98))
-        .clipShape(
-            UnevenRoundedRectangle(
+        .liquidGlass(
+            in: UnevenRoundedRectangle(
                 topLeadingRadius: 0,
                 bottomLeadingRadius: 0,
-                bottomTrailingRadius: 20,
-                topTrailingRadius: 20,
+                bottomTrailingRadius: 28,
+                topTrailingRadius: 28,
                 style: .continuous
-            )
+            ),
+            tint: .white.opacity(0.55)
         )
         .ignoresSafeArea(edges: .vertical)
     }
@@ -386,12 +420,11 @@ private struct ChatSidePanel: View {
 }
 
 extension PlanChatView {
-    private func applyComposerSeed() {
-        if !coach.composerSeed.isEmpty {
-            draft = coach.composerSeed
-            coach.composerSeed = ""
-        } else if draft.isEmpty, !initialPrompt.isEmpty {
-            draft = initialPrompt
+    private func submitFromKeyboard() {
+        if draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || coach.isSending {
+            focused = false
+        } else {
+            Task { await send(draft) }
         }
     }
 

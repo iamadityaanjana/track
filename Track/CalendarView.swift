@@ -136,10 +136,10 @@ struct CalendarView: View {
                     .font(AppFont.semibold(15))
             }
             .foregroundStyle(.white)
-            .padding(.horizontal, 16)
-            .frame(height: 44)
-            .background(Color.black, in: Capsule())
-            .shadow(color: .black.opacity(0.16), radius: 12, y: 4)
+            .padding(.horizontal, 18)
+            .frame(height: 46)
+            .liquidGlass(in: Capsule(), tint: .black.opacity(0.82), interactive: true)
+            .shadow(color: .black.opacity(0.14), radius: 12, y: 4)
         }
         .buttonStyle(.plain)
         .padding(.trailing, 20)
@@ -190,6 +190,7 @@ struct CalendarView: View {
                             TimelineView(.periodic(from: .now, by: 60)) { context in
                                 DayRow(
                                     day: calendar.component(.day, from: day),
+                                    weekday: day.formatted(.dateTime.weekday(.abbreviated)).uppercased(),
                                     tasks: store.tasks(on: day),
                                     currentTaskID: currentTaskID(on: day, now: context.date)
                                 )
@@ -371,7 +372,7 @@ struct CalendarView: View {
                 }
                 .padding(.horizontal, 30)
                 .padding(.vertical, 10)
-                .background(Color.black, in: Capsule())
+                .liquidGlass(in: Capsule(), tint: .black.opacity(0.82), interactive: true)
             }
             .buttonStyle(.plain)
 
@@ -666,6 +667,7 @@ private let visibleTaskLimit = 4
 
 private struct DayRow: View {
     let day: Int
+    let weekday: String
     let tasks: [TrackTask]
     let currentTaskID: UUID?
 
@@ -685,9 +687,16 @@ private struct DayRow: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 0) {
-            FocusedText(text: "\(day)", size: 72)
-                .frame(width: 110, alignment: .leading)
-                .frame(maxHeight: .infinity)
+            VStack(alignment: .leading, spacing: 0) {
+                FocusedText(text: "\(day)", size: 72)
+                Text(weekday)
+                    .font(AppFont.medium(13))
+                    .foregroundStyle(Color(white: 0.55))
+                    .padding(.leading, 4)
+                    .offset(y: -6)
+            }
+            .frame(width: 110, alignment: .leading)
+            .frame(maxHeight: .infinity)
 
             if tasks.isEmpty {
                 HStack(spacing: 12) {

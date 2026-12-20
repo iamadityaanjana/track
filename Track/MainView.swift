@@ -16,7 +16,10 @@ struct MainView: View {
     @State private var selectedSession: PlanSession?
     @State private var updatesRange: UpdatesRange = .daily
     @State private var coach = PlanCoach()
-    @State private var arcFocus: CGFloat = 45
+    @State private var showingComposer = false
+    @State private var homeDraft = ""
+    @FocusState private var composerFocused: Bool
+    @State private var arcFocus: CGFloat = 0
     @State private var arcSlideStart: CGFloat?
 
     private let calendar = Calendar.current
@@ -24,8 +27,13 @@ struct MainView: View {
 
     private var today: Date { calendar.startOfDay(for: Date()) }
 
-    private var dayStrip: [Date] {
-        (-45...45).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+    private var visibleOffsets: [Int] {
+        let center = Int(arcFocus.rounded())
+        return Array((center - 4)...(center + 4))
+    }
+
+    private func day(at offset: Int) -> Date {
+        calendar.date(byAdding: .day, value: offset, to: today) ?? today
     }
 
     private var weekDays: [Date] {
@@ -84,12 +92,20 @@ struct MainView: View {
                         .padding(.top, 14)
 
                     if generator.isGenerating {
-                        Text("Generating your plan. New days will appear on the calendar.")
-                            .font(AppFont.medium(14))
-                            .foregroundStyle(ink.opacity(0.7))
-                            .frame(maxWidth: .infinity)
-                            .padding(.horizontal, 18)
-                            .padding(.top, 14)
+                        HStack(spacing: 10) {
+                            ProgressView()
+                                .controlSize(.small)
+                                .tint(ink)
+                            Text(generator.progressText.isEmpty ? "Generating your plan" : generator.progressText)
+                                .font(AppFont.medium(14))
+                                .foregroundStyle(ink.opacity(0.75))
+                                .contentTransition(.numericText())
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 46)
+                        .liquidGlass(in: Capsule())
+                        .padding(.horizontal, 18)
+                        .padding(.top, 14)
                     } else {
                         Button {
                             Task { await generatePlan() }
@@ -99,7 +115,7 @@ struct MainView: View {
                                 .foregroundStyle(ink)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 46)
-                                .background(.white.opacity(0.72), in: Capsule())
+                                .liquidGlass(in: Capsule(), interactive: true)
                         }
                         .buttonStyle(.plain)
                         .padding(.horizontal, 18)
@@ -117,9 +133,21 @@ struct MainView: View {
                 .padding(.bottom, 108)
             }
 
-            chatButton
-                .padding(.trailing, 20)
-                .padding(.bottom, 18)
+            if showingComposer {
+                Color.black.opacity(0.001)
+                    .ignoresSafeArea()
+                    .onTapGesture { closeComposer() }
+
+                composerBar
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 10)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else {
+                chatButton
+                    .padding(.trailing, 20)
+                    .padding(.bottom, 18)
+                    .transition(.scale.combined(with: .opacity))
+            }
         }
         .sheet(isPresented: $showingSettings) { SettingsView() }
         .sheet(item: $selectedSession) { session in
@@ -140,7 +168,7 @@ struct MainView: View {
         }
         .onAppear {
             selectedDay = today
-            arcFocus = 45
+            arcFocus = 0
             coach.attach(chatStore)
             if let plan = planStore.plan, !store.tasks.contains(where: { $0.planSessionID != nil }) {
                 store.replacePlanSessions(plan.sessions)
@@ -213,8 +241,8 @@ struct MainView: View {
                 layout.arcPath(from: 0, to: 0.5)
                     .stroke(.white, style: StrokeStyle(lineWidth: 5, lineCap: .round))
 
-                ForEach(Array(dayStrip.enumerated()), id: \.element) { index, _ in
-                    let delta = CGFloat(index) - arcFocus
+                ForEach(visibleOffsets, id: \.self) { offset in
+                    let delta = CGFloat(offset) - arcFocus
                     let t = 0.5 + delta / 6
                     Capsule()
                         .fill(.white.opacity(delta <= 0 ? 0.85 : 0.34))
@@ -230,14 +258,14 @@ struct MainView: View {
                     .shadow(color: .white.opacity(0.7), radius: 6)
                     .position(layout.point(at: 0.5))
 
-                ForEach(Array(dayStrip.enumerated()), id: \.element) { index, day in
-                    let delta = CGFloat(index) - arcFocus
+                ForEach(visibleOffsets, id: \.self) { offset in
+                    let delta = CGFloat(offset) - arcFocus
                     let t = 0.5 + delta / 6
                     let focused = abs(delta) < 0.45
                     Button {
-                        focusDay(index)
+                        focusDay(offset)
                     } label: {
-                        Text(day.formatted(.dateTime.weekday(.abbreviated)).uppercased())
+                        Text(day(at: offset).formatted(.dateTime.weekday(.abbreviated)).uppercased())
                             .font(AppFont.medium(12))
                             .foregroundStyle(.white.opacity(labelOpacity(delta: delta, focused: focused)))
                             .rotationEffect(layout.tangent(at: min(max(t, 0), 1)))
@@ -261,14 +289,13 @@ struct MainView: View {
                         var transaction = Transaction()
                         transaction.disablesAnimations = true
                         withTransaction(transaction) {
-                            arcFocus = min(max(next, 0), CGFloat(dayStrip.count - 1))
+                            arcFocus = next
                             syncSelectedDay()
                         }
                     }
                     .onEnded { value in
                         let projected = arcFocus - value.predictedEndTranslation.width / dayWidth * 0.12
-                        let snapped = min(max(projected.rounded(), 0), CGFloat(dayStrip.count - 1))
-                        focusDay(Int(snapped))
+                        focusDay(Int(projected.rounded()))
                         arcSlideStart = nil
                     }
             )
@@ -323,13 +350,13 @@ struct MainView: View {
                 }
             }
             .padding(4)
-            .background(.white.opacity(0.38), in: Capsule())
+            .liquidGlass(in: Capsule())
 
             VStack(alignment: .leading, spacing: 8) {
                 Text(updateText)
                     .font(AppFont.regular(15))
                     .foregroundStyle(ink.opacity(0.72))
-                if let session = daySessions.first, updatesRange == .daily {
+                if let session = daySessions.first(where: { $0.kind != .rest }) ?? daySessions.first, updatesRange == .daily {
                     Text(session.why)
                         .font(AppFont.regular(14))
                         .foregroundStyle(ink.opacity(0.55))
@@ -337,7 +364,7 @@ struct MainView: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.white.opacity(0.7), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .liquidGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
     }
 
@@ -389,20 +416,65 @@ struct MainView: View {
             }
         }
         .padding(16)
-        .background(.white.opacity(0.74), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .liquidGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     private var chatButton: some View {
-        Button(action: openChat) {
-            Image(systemName: "bubble.left.and.bubble.right.fill")
-                .font(AppFont.semibold(20))
+        Button(action: openComposer) {
+            Image(systemName: "sparkles")
+                .font(AppFont.semibold(21))
                 .foregroundStyle(.white)
                 .frame(width: 58, height: 58)
-                .background(ink, in: Circle())
-                .shadow(color: .black.opacity(0.16), radius: 16, y: 8)
+                .liquidGlass(in: Circle(), tint: ink.opacity(0.85), interactive: true)
+                .shadow(color: .black.opacity(0.14), radius: 14, y: 6)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Open AI chat")
+        .accessibilityLabel("Ask the AI coach")
+    }
+
+    private var composerBar: some View {
+        HStack(spacing: 10) {
+            TextField("Ask your coach...", text: $homeDraft, axis: .vertical)
+                .font(AppFont.medium(16))
+                .foregroundStyle(ink)
+                .lineLimit(1...4)
+                .focused($composerFocused)
+                .submitLabel(.send)
+                .onSubmit(submitFromKeyboard)
+                .onChange(of: homeDraft) { _, value in
+                    if value.contains("\n") {
+                        homeDraft = value.replacingOccurrences(of: "\n", with: "")
+                        submitFromKeyboard()
+                    }
+                }
+
+            if !composerFocused {
+                Button(action: closeComposer) {
+                    Image(systemName: "xmark")
+                        .font(AppFont.semibold(14))
+                        .foregroundStyle(ink.opacity(0.7))
+                        .frame(width: 34, height: 34)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close")
+            }
+
+            Button(action: sendFromHome) {
+                Image(systemName: "arrow.up")
+                    .font(AppFont.bold(15))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .liquidGlass(in: Circle(), tint: ink, interactive: true)
+            }
+            .buttonStyle(.plain)
+            .disabled(homeDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .opacity(homeDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.5 : 1)
+        }
+        .padding(.leading, 18)
+        .padding(.trailing, 8)
+        .padding(.vertical, 8)
+        .liquidGlass(in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .shadow(color: .black.opacity(0.08), radius: 16, y: 6)
     }
 
     private func frostedCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
@@ -411,7 +483,8 @@ struct MainView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 88, alignment: .topLeading)
-        .background(.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .shadow(color: .black.opacity(0.06), radius: 10, y: 4)
     }
 
     private func circleButton(_ icon: String, action: @escaping () -> Void) -> some View {
@@ -420,7 +493,7 @@ struct MainView: View {
                 .font(AppFont.medium(16))
                 .foregroundStyle(ink)
                 .frame(width: 40, height: 40)
-                .background(.white.opacity(0.5), in: Circle())
+                .liquidGlass(in: Circle(), interactive: true)
         }
         .buttonStyle(.plain)
     }
@@ -446,12 +519,15 @@ struct MainView: View {
     private var updateText: String {
         switch updatesRange {
         case .daily:
-            return daySessions.first?.purpose ?? planStore.plan?.summary ?? "Generate a plan, then ask the coach to adjust any day."
+            let purposes = daySessions.map(\.purpose).filter { !$0.isEmpty }
+            return purposes.isEmpty
+                ? planStore.plan?.summary ?? "Generate a plan, then ask the coach to adjust any day."
+                : purposes.joined(separator: " · ")
         case .weekly:
             return "\(plannedThisWeek) sessions and \(String(format: "%.1f", weekDistance)) km are planned this week."
         case .monthly:
-            let count = planStore.plan?.sessions.filter { $0.kind != .rest }.count ?? 0
-            return "\(count) training days are on the current plan."
+            let days = Set((planStore.plan?.sessions ?? []).filter { $0.kind != .rest }.map { calendar.startOfDay(for: $0.date) })
+            return "\(days.count) training days are on the current plan."
         }
     }
 
@@ -461,24 +537,31 @@ struct MainView: View {
         return 0.38
     }
 
-    private func focusDay(_ index: Int) {
-        let clamped = min(max(index, 0), dayStrip.count - 1)
+    private func focusDay(_ offset: Int) {
         withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-            arcFocus = CGFloat(clamped)
-            selectedDay = dayStrip[clamped]
+            arcFocus = CGFloat(offset)
+            selectedDay = day(at: offset)
         }
     }
 
     private func syncSelectedDay() {
-        let index = min(max(Int(arcFocus.rounded()), 0), dayStrip.count - 1)
-        let day = dayStrip[index]
-        if !calendar.isDate(day, inSameDayAs: selectedDay) {
-            selectedDay = day
+        let focused = day(at: Int(arcFocus.rounded()))
+        if !calendar.isDate(focused, inSameDayAs: selectedDay) {
+            selectedDay = focused
         }
     }
 
     private var dayCards: [DayCard] {
-        if let session = daySessions.first {
+        let active = daySessions.filter { $0.kind != .rest }
+        if active.count >= 2 {
+            let total = active.reduce(0) { $0 + $1.durationMinutes }
+            return [
+                DayCard(id: "first", label: active[0].title, value: sessionMetric(active[0]), session: active[0]),
+                DayCard(id: "second", label: active[1].title, value: sessionMetric(active[1]), session: active[1]),
+                DayCard(id: "total", label: "Total", value: "\(total) min", session: active[0]),
+            ]
+        }
+        if let session = active.first ?? daySessions.first {
             return [
                 DayCard(id: "session", label: session.title, value: sessionMetric(session), session: session),
                 DayCard(id: "time", label: "Duration", value: session.durationMinutes > 0 ? "\(session.durationMinutes) min" : "Rest", session: session),
@@ -498,10 +581,46 @@ struct MainView: View {
         return session.kind == .rest ? "Rest" : session.intensity.capitalized
     }
 
-    private func openChat() {
+    private func openComposer() {
+        withAnimation(.spring(response: 0.36, dampingFraction: 0.86)) {
+            showingComposer = true
+        }
+        composerFocused = true
+    }
+
+    private func closeComposer() {
+        composerFocused = false
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.9)) {
+            showingComposer = false
+        }
+    }
+
+    private func submitFromKeyboard() {
+        if homeDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            closeComposer()
+        } else {
+            sendFromHome()
+        }
+    }
+
+    private func sendFromHome() {
+        let text = homeDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        homeDraft = ""
+        closeComposer()
         coach.attach(chatStore)
-        coach.composerSeed = ""
+        coach.startNewChat()
         showingChat = true
+        Task {
+            await coach.send(
+                text,
+                settings: settings,
+                planStore: planStore,
+                taskStore: store,
+                athlete: athlete,
+                generator: generator
+            )
+        }
     }
 
     private func generatePlan() async {
@@ -599,13 +718,15 @@ private struct SessionDetailView: View {
                         }
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.white.opacity(0.8), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .background(Color(white: 0.96), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
                 }
             }
             .padding(22)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Color(red: 0.93, green: 0.96, blue: 0.98))
+        .background(.white)
+        .presentationBackground(.white)
     }
 
     private func detail(_ title: String, _ value: String) -> some View {

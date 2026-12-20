@@ -71,7 +71,7 @@ struct AddTaskView: View {
                     .font(AppFont.semibold(15))
                     .foregroundStyle(.primary)
                     .frame(width: 44, height: 44)
-                    .background(Color(.tertiarySystemFill), in: Circle())
+                    .liquidGlass(in: Circle(), interactive: true)
             }
             .buttonStyle(.plain)
 
@@ -82,7 +82,7 @@ struct AddTaskView: View {
                     .font(AppFont.bold(16))
                     .foregroundStyle(Color(.systemBackground))
                     .frame(width: 44, height: 44)
-                    .background(canSave ? Color.primary : Color.primary.opacity(0.35), in: Circle())
+                    .liquidGlass(in: Circle(), tint: canSave ? Color.primary : Color.primary.opacity(0.35), interactive: true)
             }
             .buttonStyle(.plain)
             .disabled(!canSave)

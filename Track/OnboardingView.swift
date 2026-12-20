@@ -98,7 +98,7 @@ struct OnboardingView: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 12)
-                    .background(blue, in: Capsule())
+                    .liquidGlass(in: Capsule(), tint: blue, interactive: true)
                 }
                 .buttonStyle(.plain)
 
@@ -251,13 +251,20 @@ struct OnboardingView: View {
 
     private var weekSheet: some View {
         sentenceSheet(continueEnabled: draft.preferredWeekdays.count == draft.weeklyAvailability) {
-            sentenceLine {
-                Text("I can train")
-                chip("\(draft.weeklyAvailability) days") { picker = .daysPerWeek }
-                Text("per week")
+            if draft.needsRunning {
+                sentenceLine {
+                    Text("I'll run")
+                    chip(dayCount(runDays)) { picker = .runDays }
+                    Text("a week")
+                }
             }
             sentenceLine {
-                Text("on")
+                Text(draft.needsRunning ? "and lift" : "I'll lift")
+                chip(dayCount(gymDays)) { picker = .gymDays }
+                Text("a week")
+            }
+            sentenceLine {
+                Text("training on")
                 chip(emptyToNil(preferredDayText), width: 92) { picker = .preferredDays }
             }
         } continueAction: {
@@ -323,8 +330,11 @@ struct OnboardingView: View {
                     }
                 }
                 sentenceLine {
-                    chip("\(draft.weeklyAvailability) days") {}
-                    Text("per week")
+                    if draft.needsRunning {
+                        chip("Run \(runDays)") {}
+                    }
+                    chip("Lift \(gymDays)") {}
+                    Text("days a week")
                 }
             }
 
@@ -336,7 +346,7 @@ struct OnboardingView: View {
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
-                    .background(blue, in: Capsule())
+                    .liquidGlass(in: Capsule(), tint: blue, interactive: true)
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 22)
@@ -393,7 +403,7 @@ struct OnboardingView: View {
                             .padding(.vertical, 6)
                             .background(.white, in: Capsule())
                     }
-                    Text("\(draft.weeklyAvailability) days per week")
+                    Text(weekSummary)
                         .font(AppFont.medium(13))
                         .foregroundStyle(blue)
                         .lineLimit(1)
@@ -458,7 +468,7 @@ struct OnboardingView: View {
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .frame(height: 54)
-                .background(blue, in: Capsule())
+                .liquidGlass(in: Capsule(), tint: blue, interactive: true)
                 .padding(.horizontal, 18)
                 .padding(.top, 12)
                 .padding(.bottom, 22)
@@ -486,7 +496,7 @@ struct OnboardingView: View {
                     .foregroundStyle(continueEnabled ? Color.white : ink.opacity(0.35))
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
-                    .background(continueEnabled ? blue : Color.white.opacity(0.55), in: Capsule())
+                    .liquidGlass(in: Capsule(), tint: continueEnabled ? blue : nil, interactive: true)
             }
             .disabled(!continueEnabled)
             .padding(.horizontal, 22)
@@ -560,6 +570,16 @@ struct OnboardingView: View {
                     }
                     .pickerStyle(.wheel)
                     .onChange(of: draft.weeklyAvailability) { _, _ in trimPreferredDays() }
+                case .runDays:
+                    Picker("Run days", selection: runDaysBinding) {
+                        ForEach(1...7, id: \.self) { Text($0 == 7 ? "Every day" : "\($0) days").tag($0) }
+                    }
+                    .pickerStyle(.wheel)
+                case .gymDays:
+                    Picker("Gym days", selection: gymDaysBinding) {
+                        ForEach(0...7, id: \.self) { Text($0 == 0 ? "No gym" : "\($0) days").tag($0) }
+                    }
+                    .pickerStyle(.wheel)
                 case .preferredDays:
                     weekdayPicker(selected: draft.preferredWeekdays, disabled: draft.restWeekdays, limit: draft.weeklyAvailability, toggle: togglePreferred)
                 case .runningLevel:
@@ -729,7 +749,7 @@ struct OnboardingView: View {
     private var checklist: [CheckItem] {
         var items = [
             CheckItem(id: "goals", title: "Set goals", subtitle: goalsReady ? draft.goals.map(\.title).joined(separator: ", ") : "Race, strength, or both", symbol: "flag", sheet: .goals, done: goalsReady, unlocked: true),
-            CheckItem(id: "week", title: "Training week", subtitle: weekReady ? "\(draft.weeklyAvailability) days · \(preferredDayText)" : "Availability and preferred days", symbol: "calendar", sheet: .week, done: weekReady, unlocked: goalsReady),
+            CheckItem(id: "week", title: "Training week", subtitle: weekReady ? "\(weekSummary) · \(preferredDayText)" : "Run days, gym days, preferred days", symbol: "calendar", sheet: .week, done: weekReady, unlocked: goalsReady),
         ]
         if draft.needsRunning {
             items.append(CheckItem(id: "running", title: "Running", subtitle: draft.runningExperience?.title ?? "Pace, experience, PBs", symbol: "figure.run", sheet: .running, done: draft.runningExperience != nil, unlocked: weekReady))
@@ -765,7 +785,54 @@ struct OnboardingView: View {
     }
 
     private var shareText: String {
-        "My Track goals: \(draft.goals.map(\.title).joined(separator: ", ")), \(draft.weeklyAvailability) days a week."
+        "My Track goals: \(draft.goals.map(\.title).joined(separator: ", ")), \(weekSummary)."
+    }
+
+    private var runDays: Int {
+        draft.runDaysPerWeek ?? (draft.needsRunning ? draft.weeklyAvailability : 0)
+    }
+
+    private var gymDays: Int {
+        draft.gymDaysPerWeek ?? 2
+    }
+
+    private var weekSummary: String {
+        draft.needsRunning ? "Run \(runDays) · Lift \(gymDays) days a week" : "Lift \(gymDays) days a week"
+    }
+
+    private func dayCount(_ count: Int) -> String {
+        if count == 7 { return "every day" }
+        if count == 0 { return "0 days" }
+        return count == 1 ? "1 day" : "\(count) days"
+    }
+
+    private var runDaysBinding: Binding<Int> {
+        Binding(
+            get: { runDays },
+            set: { value in
+                draft.runDaysPerWeek = value
+                syncAvailability()
+            }
+        )
+    }
+
+    private var gymDaysBinding: Binding<Int> {
+        Binding(
+            get: { gymDays },
+            set: { value in
+                draft.gymDaysPerWeek = value
+                syncAvailability()
+            }
+        )
+    }
+
+    private func syncAvailability() {
+        let needed = max(draft.needsRunning ? runDays : 0, gymDays, 1)
+        draft.weeklyAvailability = min(needed, 7)
+        while draft.weeklyAvailability + draft.restWeekdays.count > 7 {
+            draft.restWeekdays.removeLast()
+        }
+        trimPreferredDays()
     }
 
     private func emptyToNil(_ value: String) -> String? {
@@ -955,7 +1022,7 @@ private enum Sheet: String, Identifiable {
 }
 
 private enum FieldPicker: Identifiable {
-    case goals, date(FitnessGoal), performance(FitnessGoal), daysPerWeek, preferredDays
+    case goals, date(FitnessGoal), performance(FitnessGoal), daysPerWeek, runDays, gymDays, preferredDays
     case runningLevel, gymLevel, pace, pb(FitnessGoal), equipment, duration
     case restDays, injuries, avoid
 
@@ -965,6 +1032,8 @@ private enum FieldPicker: Identifiable {
         case .date(let goal): "date-\(goal.rawValue)"
         case .performance(let goal): "perf-\(goal.rawValue)"
         case .daysPerWeek: "days"
+        case .runDays: "run-days"
+        case .gymDays: "gym-days"
         case .preferredDays: "preferred"
         case .runningLevel: "run-level"
         case .gymLevel: "gym-level"
@@ -984,6 +1053,8 @@ private enum FieldPicker: Identifiable {
         case .date: "Target date"
         case .performance: "Target"
         case .daysPerWeek: "Days per week"
+        case .runDays: "Run days"
+        case .gymDays: "Gym days"
         case .preferredDays: "Preferred days"
         case .runningLevel, .gymLevel: "Experience"
         case .pace: "Pace"

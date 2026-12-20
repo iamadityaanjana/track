@@ -93,9 +93,19 @@ struct GeneratedDay: Codable {
     var warmup: String?
     var cooldown: String?
     var exercises: [GeneratedExercise]?
+    var sessions: [GeneratedDay]?
 
     enum CodingKeys: String, CodingKey {
-        case date, kind, title, purpose, why, intensity, durationMinutes, distanceKm, pace, warmup, cooldown, exercises
+        case date, kind, title, purpose, why, intensity, durationMinutes, distanceKm, pace, warmup, cooldown, exercises, sessions
+    }
+
+    var activities: [GeneratedDay] {
+        guard let sessions, !sessions.isEmpty else { return [self] }
+        return sessions.map { session in
+            var copy = session
+            if copy.date.isEmpty { copy.date = date }
+            return copy
+        }
     }
 
     init(from decoder: Decoder) throws {
@@ -112,6 +122,7 @@ struct GeneratedDay: Codable {
         warmup = try container.decodeIfPresent(String.self, forKey: .warmup)
         cooldown = try container.decodeIfPresent(String.self, forKey: .cooldown)
         exercises = try container.decodeIfPresent([GeneratedExercise].self, forKey: .exercises)
+        sessions = try? container.decodeIfPresent([GeneratedDay].self, forKey: .sessions)
     }
 
     private static func int(_ container: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> Int? {

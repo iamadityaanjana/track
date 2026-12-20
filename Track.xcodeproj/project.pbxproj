@@ -34,6 +34,7 @@
 		D2B31A647235B977A0C8E503 /* PlanCoach.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2B31A647235B977A0C8E504 /* PlanCoach.swift */; };
 		D2B31A647235B977A0C8E505 /* PlanChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2B31A647235B977A0C8E506 /* PlanChatView.swift */; };
 		E3C42B758346C088B1D9F601 /* LocalDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3C42B758346C088B1D9F602 /* LocalDatabase.swift */; };
+		F4D53C869457D199C2EAA701 /* Glass.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4D53C869457D199C2EAA702 /* Glass.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -66,6 +67,7 @@
 		D2B31A647235B977A0C8E504 /* PlanCoach.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanCoach.swift; sourceTree = "<group>"; };
 		D2B31A647235B977A0C8E506 /* PlanChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanChatView.swift; sourceTree = "<group>"; };
 		E3C42B758346C088B1D9F602 /* LocalDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalDatabase.swift; sourceTree = "<group>"; };
+		F4D53C869457D199C2EAA702 /* Glass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glass.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -120,6 +122,7 @@
 				D2B31A647235B977A0C8E504 /* PlanCoach.swift */,
 				D2B31A647235B977A0C8E506 /* PlanChatView.swift */,
 				E3C42B758346C088B1D9F602 /* LocalDatabase.swift */,
+				F4D53C869457D199C2EAA702 /* Glass.swift */,
 				B9D20E425013F755E8A6C30B /* Info.plist */,
 				B9D20E425013F755E8A6C304 /* OpenSauceSans-Regular.ttf */,
 				B9D20E425013F755E8A6C306 /* OpenSauceSans-Medium.ttf */,
@@ -227,6 +230,7 @@
 				D2B31A647235B977A0C8E503 /* PlanCoach.swift in Sources */,
 				D2B31A647235B977A0C8E505 /* PlanChatView.swift in Sources */,
 				E3C42B758346C088B1D9F601 /* LocalDatabase.swift in Sources */,
+				F4D53C869457D199C2EAA701 /* Glass.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

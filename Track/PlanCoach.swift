@@ -12,15 +12,21 @@ final class PlanCoach {
     var isSending = false
     var errorMessage: String?
     var wantsCalendar = false
-    var composerSeed = ""
+    var liveThinking = ""
+    var liveText = ""
+    var liveStatus = ""
+    var liveTick = 0
 
     private var history: [[String: Any]] = []
+    private var sendID: UUID?
+    private var thinkingBuffer = ""
+    private var lastEmit = Date.distantPast
     private let calendar = Calendar.current
     private weak var chatStore: ChatStore?
 
     func attach(_ chatStore: ChatStore) {
         self.chatStore = chatStore
-        loadActive()
+        if !isSending { loadActive() }
     }
 
     func loadActive() {
@@ -34,14 +40,45 @@ final class PlanCoach {
     }
 
     func startNewChat() {
+        cancelInFlight()
         _ = chatStore?.startNew()
         messages = []
         history = []
     }
 
     func openChat(_ id: UUID) {
+        cancelInFlight()
         chatStore?.open(id)
         loadActive()
+    }
+
+    private func cancelInFlight() {
+        sendID = nil
+        isSending = false
+        errorMessage = nil
+        resetLive()
+    }
+
+    private func resetLive() {
+        liveThinking = ""
+        liveText = ""
+        liveStatus = ""
+        thinkingBuffer = ""
+    }
+
+    private func handle(_ event: AIStreamEvent, id: UUID) {
+        guard sendID == id else { return }
+        switch event {
+        case .thinking(let piece):
+            thinkingBuffer += piece
+        case .text(let piece):
+            liveText += piece
+        }
+        let now = Date()
+        guard now.timeIntervalSince(lastEmit) > 0.08 else { return }
+        lastEmit = now
+        liveThinking = String(thinkingBuffer.suffix(420))
+        liveTick += 1
     }
 
     func send(
@@ -68,22 +105,45 @@ final class PlanCoach {
         messages.append(CoachMessage(isUser: true, text: trimmed))
         history.append(["role": "user", "content": trimmed])
         persist(titleHint: trimmed)
+        let id = UUID()
+        sendID = id
         isSending = true
         errorMessage = nil
-        defer { isSending = false }
+        resetLive()
+        liveStatus = "Thinking"
+        defer {
+            if sendID == id {
+                isSending = false
+                sendID = nil
+                resetLive()
+            }
+        }
 
         let system = """
-        You are Track's training coach. Answer from the digest when you can.
-        Call a tool only to change the plan, open the calendar, or read a day that is not in the digest.
-        Keep replies under 60 words. Dates use YYYY-MM-DD. Today is \(iso(Date())).
+        You are Track's training coach.
+        Think briefly, then act. Do the change with a tool instead of describing it or asking for confirmation.
+        Call several tools in one turn when a request needs several edits.
+        A day can hold a run and a light gym session. Keep gym light on run days and protect the long run.
+        Every change must still lead to the race goal distance by race day.
+        Answer from the digest when you can. Read a day only when it is not in the digest.
+        After tools finish, reply in under 50 words with what changed.
+        Dates use YYYY-MM-DD. Today is \(iso(Date())) (\(Date().formatted(.dateTime.weekday(.wide)))).
         Goals: \(athlete.profile.goals.map(\.title).joined(separator: ", ")).
-        Digest:
+        Next 7 days:
         \(digest(planStore.plan))
         """
 
         do {
-            for round in 0..<4 {
-                let turn = try await AIChatClient.turn(settings: settings, system: system, messages: preparedHistory(for: settings.provider))
+            for round in 0..<5 {
+                guard sendID == id else { return }
+                liveText = ""
+                let turn = try await AIChatClient.turn(
+                    settings: settings,
+                    system: system,
+                    messages: preparedHistory(for: settings.provider),
+                    onEvent: { [weak self] event in self?.handle(event, id: id) }
+                )
+                guard sendID == id else { return }
                 AIUsageLog.record(
                     provider: settings.provider.rawValue,
                     model: settings.model,
@@ -91,12 +151,19 @@ final class PlanCoach {
                     promptChars: system.count + trimmed.count,
                     replyChars: turn.text.count
                 )
+                AILog.debug("round \(round) · tools \(turn.toolCalls.map(\.name)) · text \(turn.text.count) chars")
                 if turn.toolCalls.isEmpty {
                     appendAssistantReply(turn.text)
                     return
                 }
+                if round == 4 {
+                    appendAssistantReply(turn.text.isEmpty ? "I made the changes I could. Ask me to continue if you want more." : turn.text)
+                    return
+                }
 
-                try await applyToolTurn(
+                liveStatus = turn.toolCalls.map { toolLabel($0.name) }.joined(separator: " · ")
+                liveTick += 1
+                await applyToolTurn(
                     turn,
                     provider: settings.provider,
                     planStore: planStore,
@@ -105,18 +172,31 @@ final class PlanCoach {
                     settings: settings,
                     generator: generator
                 )
-
-                if round == 3 {
-                    let closing = try await AIChatClient.turn(settings: settings, system: system, messages: preparedHistory(for: settings.provider))
-                    appendAssistantReply(closing.text.isEmpty ? "I made the plan changes. Ask me if you want more." : closing.text)
-                    return
-                }
+                liveStatus = "Thinking"
+                thinkingBuffer = ""
+                liveThinking = ""
             }
-            appendAssistantReply("I stopped after several plan edits. Ask me to continue if you want more changes.")
         } catch {
+            guard sendID == id else { return }
+            AILog.debug("chat failed: \(error.localizedDescription)")
             errorMessage = error.localizedDescription
             messages.append(CoachMessage(isUser: false, text: error.localizedDescription))
             persist(titleHint: nil)
+        }
+    }
+
+    private func toolLabel(_ name: String) -> String {
+        switch name {
+        case "get_plan": "Reading plan"
+        case "get_day", "list_calendar_day": "Reading day"
+        case "update_session": "Updating session"
+        case "move_session": "Moving session"
+        case "set_rest_day": "Setting rest day"
+        case "add_session": "Adding session"
+        case "remove_session": "Removing session"
+        case "open_calendar": "Opening calendar"
+        case "generate_plan": "Starting plan"
+        default: "Working"
         }
     }
 
@@ -140,7 +220,7 @@ final class PlanCoach {
         athlete: AthleteStore,
         settings: AISettingsStore,
         generator: PlanGenerator
-    ) async throws {
+    ) async {
         if provider == .anthropic {
             history.append(turn.assistantPayload)
             var results: [[String: Any]] = []
@@ -249,7 +329,8 @@ final class PlanCoach {
         case "update_session":
             guard let date = date(args["date"]) else { return "Missing date. Use YYYY-MM-DD, today, or tomorrow." }
             guard planStore.plan != nil else { return "No plan yet. Generate a plan first." }
-            guard let updated = planStore.updateSession(on: date, mutate: { session in
+            let match = (args["match_kind"] as? String).flatMap { SessionKind(rawValue: $0.lowercased()) }
+            guard let updated = planStore.updateSession(on: date, kind: match, mutate: { session in
                 if let title = args["title"] as? String { session.title = title }
                 if let kind = args["kind"] as? String, let value = SessionKind(rawValue: kind) { session.kind = value }
                 if let duration = int(args["durationMinutes"]) { session.durationMinutes = duration }
@@ -266,9 +347,35 @@ final class PlanCoach {
         case "move_session":
             guard let from = date(args["fromDate"]), let to = date(args["toDate"]) else { return "Missing dates. Use YYYY-MM-DD, today, or tomorrow." }
             guard planStore.plan != nil else { return "No plan yet. Generate a plan first." }
-            guard planStore.moveSession(from: from, to: to) else { return "Could not move that session." }
+            let kind = (args["kind"] as? String).flatMap { SessionKind(rawValue: $0.lowercased()) }
+            guard planStore.moveSession(from: from, to: to, kind: kind) else { return "Could not move that session." }
             taskStore.replacePlanSessions(planStore.plan?.sessions ?? [])
-            return "Moved the session from \(iso(from)) to \(iso(to))."
+            return "Moved \(kind?.rawValue ?? "the day's sessions") from \(iso(from)) to \(iso(to))."
+        case "add_session":
+            guard let date = date(args["date"]) else { return "Missing date. Use YYYY-MM-DD, today, or tomorrow." }
+            guard planStore.plan != nil else { return "No plan yet. Generate a plan first." }
+            let kind = SessionKind(rawValue: (args["kind"] as? String ?? "").lowercased()) ?? .gym
+            let title = args["title"] as? String ?? (kind == .gym ? "Light strength" : "Run")
+            let session = PlanSession(
+                date: date,
+                kind: kind,
+                title: title,
+                purpose: args["purpose"] as? String ?? title,
+                why: args["why"] as? String ?? "Added by your coach.",
+                intensity: args["intensity"] as? String ?? (kind == .gym ? "moderate" : "easy"),
+                durationMinutes: int(args["durationMinutes"]) ?? (kind == .gym ? 30 : 40),
+                distanceKm: double(args["distanceKm"]),
+                pace: args["pace"] as? String
+            )
+            guard planStore.addSession(session) else { return "Could not add that session." }
+            taskStore.replacePlanSessions(planStore.plan?.sessions ?? [])
+            return "Added \(title) on \(iso(date))."
+        case "remove_session":
+            guard let date = date(args["date"]) else { return "Missing date. Use YYYY-MM-DD, today, or tomorrow." }
+            let kind = (args["kind"] as? String).flatMap { SessionKind(rawValue: $0.lowercased()) }
+            guard let removed = planStore.removeSession(on: date, kind: kind) else { return "No matching session on that date." }
+            taskStore.replacePlanSessions(planStore.plan?.sessions ?? [])
+            return "Removed \(removed.title) from \(iso(date))."
         case "set_rest_day":
             guard let date = date(args["date"]) else { return "Missing date. Use YYYY-MM-DD, today, or tomorrow." }
             guard planStore.plan != nil else { return "No plan yet. Generate a plan first." }
@@ -295,7 +402,8 @@ final class PlanCoach {
 
     private func planSummary(_ plan: TrainingPlan?) -> String {
         guard let plan else { return "No plan yet." }
-        let upcoming = plan.sessions.prefix(14).map { session in
+        let today = calendar.startOfDay(for: Date())
+        let upcoming = plan.sessions.filter { $0.date >= today }.prefix(14).map { session in
             "\(iso(session.date)) \(session.kind.rawValue) \(session.title)"
         }.joined(separator: "\n")
         return "\(plan.summary)\n\(upcoming)"
