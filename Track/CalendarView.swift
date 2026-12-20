@@ -40,6 +40,12 @@ struct CalendarView: View {
     @State private var monthTileMids: [Date: CGFloat] = [:]
     @State private var daysHighlightMid: CGFloat = 0
     @State private var monthsHighlightMid: CGFloat = 0
+    @State private var daySnapTarget: Date?
+    @State private var monthSnapTarget: Date?
+
+    private var highlightAnchor: UnitPoint {
+        UnitPoint(x: 0.5, y: 0.5 - highlightLiftFraction)
+    }
 
     private let calendar = Calendar.current
 
@@ -198,45 +204,51 @@ struct CalendarView: View {
                     SelectorBand()
                         .offset(y: -lift)
 
-                    ScrollView(showsIndicators: false) {
-                        LazyVStack(spacing: tileSpacing) {
-                            ForEach(days, id: \.self) { day in
-                                TimelineView(.periodic(from: .now, by: 60)) { context in
-                                    DayRow(
-                                        day: calendar.component(.day, from: day),
-                                        tasks: store.tasks(on: day),
-                                        currentTaskID: currentTaskID(on: day, now: context.date)
-                                    )
-                                }
-                                .id(day)
-                                .onGeometryChange(for: CGFloat.self) { proxy in
-                                    proxy.frame(in: .named("days")).midY
-                                } action: { midY in
-                                    dayTileMids[day] = midY
-                                    alignDays(tileMidY: midY, viewportMid: viewportMid, day: day)
-                                }
-                                .onTapGesture {
-                                    tapDay(day)
+                    ScrollViewReader { proxy in
+                        ScrollView(showsIndicators: false) {
+                            LazyVStack(spacing: tileSpacing) {
+                                ForEach(days, id: \.self) { day in
+                                    TimelineView(.periodic(from: .now, by: 60)) { context in
+                                        DayRow(
+                                            day: calendar.component(.day, from: day),
+                                            tasks: store.tasks(on: day),
+                                            currentTaskID: currentTaskID(on: day, now: context.date)
+                                        )
+                                    }
+                                    .id(day)
+                                    .onGeometryChange(for: CGFloat.self) { proxy in
+                                        proxy.frame(in: .named("days")).midY
+                                    } action: { midY in
+                                        dayTileMids[day] = midY
+                                        alignDays(tileMidY: midY, viewportMid: viewportMid, day: day)
+                                    }
+                                    .onTapGesture {
+                                        tapDay(day)
+                                    }
                                 }
                             }
+                            .scrollTargetLayout()
+                            .padding(.horizontal, 14)
                         }
-                        .scrollTargetLayout()
-                        .padding(.horizontal, 14)
-                    }
-                    .contentMargins(.top, margin - lift - dayAlignment, for: .scrollContent)
-                    .contentMargins(.bottom, margin + lift + dayAlignment, for: .scrollContent)
-                    .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
-                    .scrollPosition(id: $centeredDay, anchor: .center)
-                    .onScrollPhaseChange { _, phase in
-                        if phase == .idle {
-                            settleDays()
+                        .contentMargins(.top, margin - lift - dayAlignment, for: .scrollContent)
+                        .contentMargins(.bottom, margin + lift + dayAlignment, for: .scrollContent)
+                        .scrollTargetBehavior(.viewAligned)
+                        .scrollPosition(id: $centeredDay, anchor: .center)
+                        .onScrollPhaseChange { _, phase in
+                            if phase == .idle {
+                                settleDays()
+                            }
                         }
-                    }
-                    .onChange(of: centeredDay) { _, newDay in
-                        guard let newDay else { return }
-                        lastSelectedDay = newDay
-                        lastSelectedMonth = monthStart(newDay)
-                        expandDaysIfNeeded(around: newDay)
+                        .onChange(of: centeredDay) { _, newDay in
+                            guard let newDay else { return }
+                            lastSelectedDay = newDay
+                            lastSelectedMonth = monthStart(newDay)
+                            expandDaysIfNeeded(around: newDay)
+                        }
+                        .onChange(of: daySnapTarget) { _, day in
+                            guard let day else { return }
+                            proxy.scrollTo(day, anchor: highlightAnchor)
+                        }
                     }
                 }
                 .onChange(of: viewport.size.height) { _, height in
@@ -278,38 +290,44 @@ struct CalendarView: View {
                     SelectorBand()
                         .offset(y: -lift)
 
-                    ScrollView(showsIndicators: false) {
-                        LazyVStack(spacing: tileSpacing) {
-                            ForEach(months, id: \.self) { month in
-                                MonthRow(title: month.formatted(.dateTime.month(.wide)))
-                                    .id(month)
-                                    .onGeometryChange(for: CGFloat.self) { proxy in
-                                        proxy.frame(in: .named("months")).midY
-                                    } action: { midY in
-                                        monthTileMids[month] = midY
-                                        alignMonths(tileMidY: midY, viewportMid: viewportMid, month: month)
-                                    }
-                                    .onTapGesture {
-                                        tapMonth(month)
-                                    }
+                    ScrollViewReader { proxy in
+                        ScrollView(showsIndicators: false) {
+                            LazyVStack(spacing: tileSpacing) {
+                                ForEach(months, id: \.self) { month in
+                                    MonthRow(title: month.formatted(.dateTime.month(.wide)))
+                                        .id(month)
+                                        .onGeometryChange(for: CGFloat.self) { proxy in
+                                            proxy.frame(in: .named("months")).midY
+                                        } action: { midY in
+                                            monthTileMids[month] = midY
+                                            alignMonths(tileMidY: midY, viewportMid: viewportMid, month: month)
+                                        }
+                                        .onTapGesture {
+                                            tapMonth(month)
+                                        }
+                                }
+                            }
+                            .scrollTargetLayout()
+                            .padding(.horizontal, 14)
+                        }
+                        .contentMargins(.top, margin - lift - monthAlignment, for: .scrollContent)
+                        .contentMargins(.bottom, margin + lift + monthAlignment, for: .scrollContent)
+                        .scrollTargetBehavior(.viewAligned)
+                        .scrollPosition(id: $centeredMonth, anchor: .center)
+                        .onScrollPhaseChange { _, phase in
+                            if phase == .idle {
+                                settleMonths()
                             }
                         }
-                        .scrollTargetLayout()
-                        .padding(.horizontal, 14)
-                    }
-                    .contentMargins(.top, margin - lift - monthAlignment, for: .scrollContent)
-                    .contentMargins(.bottom, margin + lift + monthAlignment, for: .scrollContent)
-                    .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
-                    .scrollPosition(id: $centeredMonth, anchor: .center)
-                    .onScrollPhaseChange { _, phase in
-                        if phase == .idle {
-                            settleMonths()
+                        .onChange(of: centeredMonth) { _, newMonth in
+                            guard let newMonth else { return }
+                            lastSelectedMonth = newMonth
+                            expandMonthsIfNeeded(around: newMonth)
                         }
-                    }
-                    .onChange(of: centeredMonth) { _, newMonth in
-                        guard let newMonth else { return }
-                        lastSelectedMonth = newMonth
-                        expandMonthsIfNeeded(around: newMonth)
+                        .onChange(of: monthSnapTarget) { _, month in
+                            guard let month else { return }
+                            proxy.scrollTo(month, anchor: highlightAnchor)
+                        }
                     }
                 }
                 .onAppear {
@@ -333,16 +351,11 @@ struct CalendarView: View {
         guard let nearest = dayTileMids.min(by: { abs($0.value - daysHighlightMid) < abs($1.value - daysHighlightMid) }) else { return }
         let day = nearest.key
         let delta = nearest.value - daysHighlightMid
-        let alreadyCentered = centeredDay.map { calendar.isDate($0, inSameDayAs: day) } ?? false
-        guard abs(delta) > 1 || !alreadyCentered else { return }
-        dayAlignmentPasses = 0
-        if alreadyCentered {
-            recenterDay(day)
-        } else {
-            withAnimation(.snappy) {
-                centeredDay = day
-            }
+        guard abs(delta) > 1 else {
+            centeredDay = day
+            return
         }
+        snapDay(day)
     }
 
     private func settleMonths() {
@@ -350,15 +363,28 @@ struct CalendarView: View {
         guard let nearest = monthTileMids.min(by: { abs($0.value - monthsHighlightMid) < abs($1.value - monthsHighlightMid) }) else { return }
         let month = nearest.key
         let delta = nearest.value - monthsHighlightMid
-        let alreadyCentered = centeredMonth.map { calendar.isDate($0, equalTo: month, toGranularity: .month) } ?? false
-        guard abs(delta) > 1 || !alreadyCentered else { return }
+        guard abs(delta) > 1 else {
+            centeredMonth = month
+            return
+        }
+        snapMonth(month)
+    }
+
+    private func snapDay(_ day: Date) {
+        dayAlignmentPasses = 0
+        centeredDay = day
+        daySnapTarget = nil
+        DispatchQueue.main.async {
+            daySnapTarget = day
+        }
+    }
+
+    private func snapMonth(_ month: Date) {
         monthAlignmentPasses = 0
-        if alreadyCentered {
-            recenterMonth(month)
-        } else {
-            withAnimation(.snappy) {
-                centeredMonth = month
-            }
+        centeredMonth = month
+        monthSnapTarget = nil
+        DispatchQueue.main.async {
+            monthSnapTarget = month
         }
     }
 
@@ -446,9 +472,7 @@ struct CalendarView: View {
                 screen = .day(day)
             }
         } else {
-            withAnimation(.snappy) {
-                centeredDay = day
-            }
+            snapDay(day)
         }
     }
 
@@ -456,9 +480,7 @@ struct CalendarView: View {
         if let centeredMonth, calendar.isDate(centeredMonth, equalTo: month, toGranularity: .month) {
             open(month: month)
         } else {
-            withAnimation(.snappy) {
-                centeredMonth = month
-            }
+            snapMonth(month)
         }
     }
 
@@ -524,10 +546,7 @@ struct CalendarView: View {
         setScreen(.days, animated: animated)
         DispatchQueue.main.async {
             dayDrag = 0
-            centeredDay = nil
-            DispatchQueue.main.async {
-                centeredDay = day
-            }
+            snapDay(day)
         }
     }
 
