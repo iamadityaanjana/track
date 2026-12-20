@@ -30,7 +30,7 @@ struct AddTaskView: View {
         VStack(spacing: 0) {
             header
                 .padding(.horizontal, 16)
-                .padding(.top, 2)
+                .padding(.top, 12)
                 .padding(.bottom, 14)
 
             VStack(spacing: 16) {
@@ -70,7 +70,7 @@ struct AddTaskView: View {
                 Image(systemName: "xmark")
                     .font(AppFont.semibold(15))
                     .foregroundStyle(.primary)
-                    .frame(width: 36, height: 36)
+                    .frame(width: 44, height: 44)
                     .background(Color(.tertiarySystemFill), in: Circle())
             }
             .buttonStyle(.plain)
@@ -81,7 +81,7 @@ struct AddTaskView: View {
                 Image(systemName: "checkmark")
                     .font(AppFont.bold(16))
                     .foregroundStyle(Color(.systemBackground))
-                    .frame(width: 36, height: 36)
+                    .frame(width: 44, height: 44)
                     .background(canSave ? Color.primary : Color.primary.opacity(0.35), in: Circle())
             }
             .buttonStyle(.plain)

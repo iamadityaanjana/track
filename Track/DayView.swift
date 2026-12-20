@@ -278,7 +278,9 @@ private struct DayTaskRow: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 16)
-                        .overlay {
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay {
                 if moment == .past {
                     RoundedRectangle(cornerRadius: 18, style: .continuous)
                         .stroke(Color(white: 0.92), lineWidth: 1)
