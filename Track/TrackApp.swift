@@ -4,12 +4,20 @@ import SwiftUI
 struct TrackApp: App {
     @State private var store = TaskStore()
     @State private var athlete = AthleteStore()
+    @State private var planStore = PlanStore()
+    @State private var aiSettings = AISettingsStore()
+    @State private var chatStore = ChatStore()
+    @State private var generator = PlanGenerator()
 
     var body: some Scene {
         WindowGroup {
             ContentView()
                 .environment(store)
                 .environment(athlete)
+                .environment(planStore)
+                .environment(aiSettings)
+                .environment(chatStore)
+                .environment(generator)
                 .environment(\.font, AppFont.regular(17))
                 .preferredColorScheme(.light)
         }

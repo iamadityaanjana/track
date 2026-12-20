@@ -40,6 +40,7 @@ struct TrackTask: Identifiable, Codable, Equatable {
     var repeatRule: RepeatRule
     var iconName: String
     var excludedDays: [Date]
+    var planSessionID: UUID?
 
     var icon: TaskIcon { TaskIcon.named(iconName) }
 
@@ -51,7 +52,8 @@ struct TrackTask: Identifiable, Codable, Equatable {
         endTime: Date? = nil,
         repeatRule: RepeatRule,
         icon: TaskIcon = .fallback,
-        excludedDays: [Date] = []
+        excludedDays: [Date] = [],
+        planSessionID: UUID? = nil
     ) {
         self.id = id
         self.title = title
@@ -61,6 +63,7 @@ struct TrackTask: Identifiable, Codable, Equatable {
         self.repeatRule = repeatRule
         self.iconName = icon.name
         self.excludedDays = excludedDays
+        self.planSessionID = planSessionID
     }
 
     var timeText: String {
@@ -79,6 +82,7 @@ struct TrackTask: Identifiable, Codable, Equatable {
         case id, title, date, time, endTime, repeatRule
         case iconName = "icon"
         case excludedDays
+        case planSessionID
     }
 
     init(from decoder: Decoder) throws {
@@ -92,6 +96,7 @@ struct TrackTask: Identifiable, Codable, Equatable {
         let storedIcon = try container.decodeIfPresent(String.self, forKey: .iconName)
         iconName = TaskIcon.named(storedIcon ?? TaskIcon.fallback.name).name
         excludedDays = try container.decodeIfPresent([Date].self, forKey: .excludedDays) ?? []
+        planSessionID = try container.decodeIfPresent(UUID.self, forKey: .planSessionID)
     }
 }
 
@@ -155,6 +160,34 @@ final class TaskStore {
 
     func delete(_ task: TrackTask) {
         tasks.removeAll { $0.id == task.id }
+        save()
+    }
+
+    func replacePlanSessions(_ sessions: [PlanSession]) {
+        tasks.removeAll { $0.planSessionID != nil }
+        let calendar = Calendar.current
+        for session in sessions {
+            let start = calendar.date(bySettingHour: 7, minute: 0, second: 0, of: session.date) ?? session.date
+            let minutes = session.kind == .rest ? 20 : max(session.durationMinutes, 20)
+            let end = start.addingTimeInterval(TimeInterval(minutes * 60))
+            let icon: TaskIcon
+            switch session.kind {
+            case .run, .hybrid: icon = .named("figure.run")
+            case .gym: icon = .named("dumbbell.fill")
+            case .recovery, .rest: icon = .named("figure.walk")
+            }
+            tasks.append(
+                TrackTask(
+                    title: session.title,
+                    date: calendar.startOfDay(for: session.date),
+                    time: start,
+                    endTime: end,
+                    repeatRule: .never,
+                    icon: icon,
+                    planSessionID: session.id
+                )
+            )
+        }
         save()
     }
 

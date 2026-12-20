@@ -31,5 +31,9 @@ struct ContentView: View {
     ContentView()
         .environment(TaskStore())
         .environment(AthleteStore())
+        .environment(PlanStore())
+        .environment(AISettingsStore())
+        .environment(ChatStore())
+        .environment(PlanGenerator())
         .preferredColorScheme(.light)
 }
