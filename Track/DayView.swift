@@ -7,7 +7,7 @@ struct DayView: View {
     let onClose: () -> Void
 
     @State private var editor: TaskEditor?
-    @State private var editorHeight: CGFloat = 360
+    @State private var editorHeight: CGFloat = 320
     @State private var taskPendingDelete: TrackTask?
     @State private var swipedTaskID: UUID?
 

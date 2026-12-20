@@ -30,7 +30,7 @@ struct AddTaskView: View {
         VStack(spacing: 0) {
             header
                 .padding(.horizontal, 16)
-                .padding(.top, 10)
+                .padding(.top, 2)
                 .padding(.bottom, 14)
 
             VStack(spacing: 16) {
@@ -42,14 +42,14 @@ struct AddTaskView: View {
         }
         .background(Color(.systemGroupedBackground))
         .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.height
+        } action: { height in
+            sheetHeight?.wrappedValue = height
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .preferredColorScheme(.light)
-        .onAppear {
-            loadIfNeeded()
-            sheetHeight?.wrappedValue = 360
-        }
-        .onChange(of: editingTime) { _, value in
-            sheetHeight?.wrappedValue = value == nil ? 360 : 680
-        }
+        .onAppear(perform: loadIfNeeded)
         .onChange(of: start) { _, newStart in
             if end <= newStart {
                 end = newStart.addingTimeInterval(3600)
