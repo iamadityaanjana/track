@@ -130,6 +130,7 @@ final class PlanCoach {
         You are Track's training coach with full control of the plan and calendar.
         Think briefly, then act with tools. Never describe a change without making it.
         Small changes (one session edit, move, time change, skip, swap, duplicate, add, remove) apply right away.
+        Deleting calendar activities uses delete_activities, which asks the athlete to confirm in the chat.
         Big changes (shift_schedule, block_days, regenerate_range, change_goal, restore_original) only create a preview. The athlete taps Apply in the chat, so after calling one, tell them to review the preview.
         Call several tools in one turn when a request needs several edits. After edits, call check_schedule.
         Use show_day or show_week when the athlete asks to see a day or week; the chat renders a card.
@@ -218,6 +219,7 @@ final class PlanCoach {
         case "training_stats", "weekly_review": "Reading progress"
         case "predict_race": "Predicting race"
         case "health_summary": "Reading Apple Health"
+        case "delete_activities": "Preparing delete"
         case "log_check_in", "mark_session": "Logging"
         default: "Working"
         }
@@ -567,6 +569,23 @@ final class PlanCoach {
             guard let version = planStore.undo() else { return "Nothing to undo." }
             taskStore.replacePlanSessions(version.plan.sessions)
             return "Undid: \(version.reason)."
+        case "delete_activities":
+            guard let day = parseDate(args["date"]) else { return "Need a date." }
+            var wanted = (args["titles"] as? [String] ?? []).map { $0.lowercased() }
+            if let single = args["title"] as? String { wanted.append(single.lowercased()) }
+            let all = taskStore.tasks(on: day)
+            let tasks = wanted.isEmpty ? all : all.filter { task in wanted.contains { task.title.lowercased().contains($0) || $0.contains(task.title.lowercased()) } }
+            guard !tasks.isEmpty else {
+                return "Nothing on \(iso(day)) matches. That day has: " + (all.isEmpty ? "nothing" : all.map(\.title).joined(separator: ", "))
+            }
+            let card = DeletePreview(
+                lines: tasks.map { "\($0.title) · \($0.timeRangeText)" },
+                taskIDs: tasks.map(\.id),
+                sessionIDs: tasks.compactMap(\.planSessionID),
+                day: day
+            )
+            pendingWidgets.append(.deleteConfirm(card))
+            return "Delete preview shown for \(tasks.count) item(s) on \(iso(day)). Nothing is deleted until the athlete taps Delete in the chat."
         case "restore_original":
             guard let original = planStore.originalPlan, let current = planStore.plan else { return "No original plan stored." }
             return preview("Restore the original plan", original, notes: ["Current edits will be replaced. Undo stays available."])
@@ -650,6 +669,46 @@ final class PlanCoach {
                     messages[index].widgets[widgetIndex] = .preview(card)
                     messages.append(CoachMessage(isUser: false, text: "Applied **\(card.title)**. Say **undo** to revert."))
                     history.append(["role": "assistant", "content": "Applied \(card.title)."])
+                    persist(titleHint: nil)
+                    return
+                }
+            }
+        }
+    }
+
+    func confirmDelete(_ id: UUID, planStore: PlanStore, taskStore: TaskStore) {
+        updateDeleteCard(id) { card in
+            if var plan = planStore.plan, !card.sessionIDs.isEmpty {
+                planStore.checkpoint("Deleted activities")
+                plan.sessions.removeAll { card.sessionIDs.contains($0.id) }
+                planStore.save(ScheduleEngine.normalized(plan))
+                taskStore.replacePlanSessions(planStore.plan?.sessions ?? [])
+            }
+            for taskID in card.taskIDs {
+                if let task = taskStore.tasks.first(where: { $0.id == taskID }) {
+                    taskStore.delete(task, on: card.day, allOccurrences: false)
+                }
+            }
+            card.applied = true
+            messages.append(CoachMessage(isUser: false, text: "Deleted \(card.lines.count) item\(card.lines.count == 1 ? "" : "s"). Say **undo** to restore plan sessions."))
+            history.append(["role": "assistant", "content": "Deleted \(card.lines.count) items."])
+            return card
+        }
+    }
+
+    func cancelDelete(_ id: UUID) {
+        updateDeleteCard(id) { card in
+            card.discarded = true
+            return card
+        }
+    }
+
+    private func updateDeleteCard(_ id: UUID, _ change: (inout DeletePreview) -> DeletePreview) {
+        for index in messages.indices {
+            for widgetIndex in messages[index].widgets.indices {
+                if case .deleteConfirm(var card) = messages[index].widgets[widgetIndex], card.id == id, !card.applied, !card.discarded {
+                    card = change(&card)
+                    messages[index].widgets[widgetIndex] = .deleteConfirm(card)
                     persist(titleHint: nil)
                     return
                 }

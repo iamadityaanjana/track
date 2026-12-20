@@ -2,12 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>NSHealthShareUsageDescription</key>
-	<string>Track reads your workouts, heart rate, HRV, sleep, VO2 max, and steps from Apple Health to track progress and predict your race time.</string>
-	<key>NSHealthUpdateUsageDescription</key>
-	<string>Track does not write to Apple Health.</string>
-	<key>UIUserInterfaceStyle</key>
-	<string>Light</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>OpenSauceSans-Regular.ttf</string>

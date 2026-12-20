@@ -8,6 +8,17 @@ enum ChatWidget: Codable, Equatable {
     case prediction
     case checkIn
     case health
+    case deleteConfirm(DeletePreview)
+}
+
+struct DeletePreview: Codable, Equatable, Identifiable {
+    var id = UUID()
+    var lines: [String]
+    var taskIDs: [UUID]
+    var sessionIDs: [UUID]
+    var day: Date
+    var applied = false
+    var discarded = false
 }
 
 struct SchedulePreview: Codable, Equatable, Identifiable {

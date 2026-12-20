@@ -134,6 +134,11 @@ enum AIChatClient {
         tool("weekly_review", "Last 7 days review: missed sessions, km, load, next week suggestion.", [:]),
         tool("predict_race", "Predict the race time from real runs, PBs, consistency, and VO2 max, and compare with the goal.", [:]),
         tool("health_summary", "Read Apple Health: resting HR, HRV, VO2 max, sleep, steps, recent workouts.", [:]),
+        tool("delete_activities", "Prepare deleting calendar activities on a date: plan sessions and personal tasks. Shows a confirmation card; nothing is deleted until the athlete confirms.", [
+            "date": ["type": "string", "description": "YYYY-MM-DD"],
+            "title": ["type": "string", "description": "One specific task or session title"],
+            "titles": ["type": "array", "items": ["type": "string"], "description": "Several specific titles; omit both title and titles to delete everything on that day"],
+        ], required: ["date"]),
         tool("add_calendar_task", "Add a personal calendar task.", [
             "date": ["type": "string", "description": "YYYY-MM-DD"],
             "title": ["type": "string"],

@@ -21,7 +21,6 @@ struct CalendarView: View {
     @Environment(TaskStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
 
-    var onClose: () -> Void = {}
 
     @State private var screen: CalendarScreen = .days
     @State private var days: [Date]
@@ -41,8 +40,7 @@ struct CalendarView: View {
 
     private let calendar = Calendar.current
 
-    init(onClose: @escaping () -> Void = {}) {
-        self.onClose = onClose
+    init() {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         let month = calendar.date(from: calendar.dateComponents([.year, .month], from: today)) ?? today
@@ -143,7 +141,7 @@ struct CalendarView: View {
         }
         .buttonStyle(.plain)
         .padding(.trailing, 20)
-        .padding(.bottom, 8)
+        .padding(.bottom, menuBarClearance)
     }
 
     private func showToday(animated: Bool) {
@@ -166,7 +164,7 @@ struct CalendarView: View {
         VStack(spacing: 0) {
             header(
                 title: monthTitle,
-                leadingAction: onClose,
+                leadingAction: nil,
                 onTitleTap: {
                     let month = monthStart(centeredDay ?? lastSelectedDay)
                     lastSelectedMonth = month
@@ -241,7 +239,7 @@ struct CalendarView: View {
         VStack(spacing: 0) {
             header(
                 title: yearTitle,
-                leadingAction: { returnToDays() },
+                leadingAction: { returnToDays() } as (() -> Void)?,
                 onTitleTap: { returnToDays() }
             )
             .padding(.horizontal, 18)
@@ -345,17 +343,19 @@ struct CalendarView: View {
 
     private func header(
         title: String,
-        leadingAction: @escaping () -> Void,
+        leadingAction: (() -> Void)?,
         onTitleTap: @escaping () -> Void
     ) -> some View {
         HStack {
-            Button(action: leadingAction) {
-                Image(systemName: "xmark")
+            Button(action: { leadingAction?() }) {
+                Image(systemName: "chevron.left")
                     .font(AppFont.regular(18))
                     .foregroundStyle(.black)
                     .frame(width: 36, height: 36)
             }
             .buttonStyle(.plain)
+            .opacity(leadingAction == nil ? 0 : 1)
+            .disabled(leadingAction == nil)
 
             Spacer()
 

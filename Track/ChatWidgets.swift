@@ -23,6 +23,7 @@ struct ChatWidgetView: View {
             case .prediction: predictionCard
             case .checkIn: checkInCard
             case .health: healthCard
+            case .deleteConfirm(let card): deleteCard(card)
             }
         }
         .padding(14)
@@ -96,6 +97,38 @@ struct ChatWidgetView: View {
                         coach.discardPreview(preview.id)
                     } label: {
                         Text("Discard").font(AppFont.semibold(14)).foregroundStyle(ink)
+                            .frame(maxWidth: .infinity).frame(height: 38)
+                            .background(Color(white: 0.94), in: Capsule())
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func deleteCard(_ card: DeletePreview) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            header("Delete on \(card.day.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)))?", icon: "trash")
+            ForEach(card.lines, id: \.self) { line in
+                Text(line).font(AppFont.regular(13)).foregroundStyle(ink.opacity(0.8))
+            }
+            if card.applied {
+                Label("Deleted", systemImage: "checkmark").font(AppFont.semibold(14)).foregroundStyle(.green)
+            } else if card.discarded {
+                Text("Kept").font(AppFont.medium(14)).foregroundStyle(ink.opacity(0.45))
+            } else {
+                HStack(spacing: 10) {
+                    Button {
+                        coach.confirmDelete(card.id, planStore: planStore, taskStore: taskStore)
+                    } label: {
+                        Text("Delete").font(AppFont.semibold(14)).foregroundStyle(.white)
+                            .frame(maxWidth: .infinity).frame(height: 38)
+                            .background(Color(red: 0.85, green: 0.25, blue: 0.25), in: Capsule())
+                    }
+                    Button {
+                        coach.cancelDelete(card.id)
+                    } label: {
+                        Text("Keep").font(AppFont.semibold(14)).foregroundStyle(ink)
                             .frame(maxWidth: .infinity).frame(height: 38)
                             .background(Color(white: 0.94), in: Capsule())
                     }

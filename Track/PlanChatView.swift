@@ -86,7 +86,7 @@ struct PlanChatView: View {
                 Spacer()
 
                 Button(action: onClose) {
-                    Image(systemName: "xmark")
+                    Image(systemName: "house")
                         .font(AppFont.semibold(14))
                         .foregroundStyle(ink)
                         .frame(width: 40, height: 40)
@@ -119,7 +119,7 @@ struct PlanChatView: View {
                                             .foregroundStyle(Color(white: 0.28))
                                             .padding(.horizontal, 14)
                                             .padding(.vertical, 11)
-                                            .liquidGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                            .background(.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                                     }
                                 } else {
                                     VStack(alignment: .leading, spacing: 10) {
@@ -240,7 +240,7 @@ struct PlanChatView: View {
         .padding(.leading, 18)
         .padding(.trailing, 8)
         .padding(.vertical, 8)
-        .liquidGlass(in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .background(.white, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .shadow(color: .black.opacity(0.06), radius: 18, y: 8)
     }
 
@@ -266,7 +266,7 @@ struct PlanChatView: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .liquidGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
             if !coach.liveText.isEmpty {
                 MarkdownText(text: coach.liveText)
@@ -284,20 +284,11 @@ struct PlanChatView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .liquidGlass(in: Capsule())
+        .background(.white, in: Capsule())
     }
 
     private var chatBackground: some View {
-        LinearGradient(
-            colors: [
-                Color(red: 0.62, green: 0.84, blue: 0.96),
-                Color(red: 0.93, green: 0.96, blue: 0.98),
-                Color.white,
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .ignoresSafeArea()
+        TrackBackground()
     }
 
 }
@@ -391,15 +382,15 @@ private struct ChatSidePanel: View {
         }
         .frame(width: 334)
         .frame(maxHeight: .infinity)
-        .liquidGlass(
+        .background(
+            .white,
             in: UnevenRoundedRectangle(
                 topLeadingRadius: 0,
                 bottomLeadingRadius: 0,
                 bottomTrailingRadius: 28,
                 topTrailingRadius: 28,
                 style: .continuous
-            ),
-            tint: .white.opacity(0.55)
+            )
         )
         .ignoresSafeArea(edges: .vertical)
     }

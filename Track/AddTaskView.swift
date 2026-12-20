@@ -40,7 +40,7 @@ struct AddTaskView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 20)
         }
-        .background(Color(.systemGroupedBackground))
+        .background(TrackBackground())
         .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height
@@ -344,7 +344,7 @@ private struct IconPickerView: View {
             }
             .scrollDismissesKeyboard(.immediately)
         }
-        .background(Color(.systemGroupedBackground))
+        .background(TrackBackground())
         .preferredColorScheme(.light)
     }
 }

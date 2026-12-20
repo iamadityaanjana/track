@@ -52,7 +52,7 @@ struct OnboardingView: View {
     private var welcome: some View {
         ZStack {
             LinearGradient(
-                colors: [sky, Color(red: 0.78, green: 0.90, blue: 0.99), Color.white],
+                colors: [sky, Color(red: 0.78, green: 0.90, blue: 0.99), Color(red: 0.90, green: 0.95, blue: 0.99)],
                 startPoint: .top,
                 endPoint: .bottom
             )

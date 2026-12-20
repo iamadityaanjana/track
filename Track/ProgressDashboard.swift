@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct ProgressDashboard: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(PlanStore.self) private var planStore
     @Environment(ActivityStore.self) private var activity
     @Environment(HealthStore.self) private var health
@@ -27,15 +26,11 @@ struct ProgressDashboard: View {
                     historyCard
                 }
                 .padding(18)
+                .padding(.bottom, menuBarClearance)
             }
-            .background(Color(white: 0.97))
+            .background(TrackBackground())
             .navigationTitle("Progress")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
-                }
-            }
             .sheet(isPresented: $showingCheckIn) { CheckInSheet() }
             .task {
                 if health.authorized { await health.refresh() }

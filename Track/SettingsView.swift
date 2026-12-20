@@ -3,10 +3,13 @@ import UIKit
 
 struct SettingsView: View {
     @Environment(AISettingsStore.self) private var settings
-    @Environment(\.dismiss) private var dismiss
-
+    @Environment(AthleteStore.self) private var athlete
+    @Environment(PlanStore.self) private var planStore
+    @Environment(TaskStore.self) private var taskStore
+    @Environment(PlanGenerator.self) private var generator
     @State private var draftKeys: [AIProvider: String] = [:]
     @State private var model = ""
+    @State private var confirmRegenerate = false
 
     private let ink = Color(red: 0.10, green: 0.22, blue: 0.32)
 
@@ -53,7 +56,7 @@ struct SettingsView: View {
                             .autocorrectionDisabled()
                             .padding(.horizontal, 16)
                             .frame(height: 52)
-                            .liquidGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: true)
+                            .background(.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
@@ -66,10 +69,13 @@ struct SettingsView: View {
                             .autocorrectionDisabled()
                             .padding(.horizontal, 16)
                             .frame(height: 52)
-                            .liquidGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: true)
+                            .background(.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
+
+                    planSection
                 }
                 .padding(20)
+                .padding(.bottom, menuBarClearance)
             }
             .background(settingsBackground)
             .scrollDismissesKeyboard(.interactively)
@@ -77,20 +83,77 @@ struct SettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") {
-                        save()
-                        dismiss()
-                    }
-                    .font(AppFont.semibold(16))
+                    Button("Save") { save() }
+                        .font(AppFont.semibold(16))
                 }
             }
+            .onDisappear { save() }
             .onAppear {
                 model = settings.model
                 for provider in AIProvider.allCases {
                     draftKeys[provider] = settings.key(for: provider)
                 }
             }
+            .alert("Regenerate training plan?", isPresented: $confirmRegenerate) {
+                Button("Cancel", role: .cancel) {}
+                Button("Regenerate", role: .destructive) { startPlan() }
+            } message: {
+                Text("This replaces the current plan. You can still ask Coach to adjust days after it finishes.")
+            }
         }
+    }
+
+    private var planSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Training plan")
+                .font(AppFont.medium(14))
+                .foregroundStyle(ink.opacity(0.55))
+
+            if generator.isGenerating {
+                HStack(spacing: 10) {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(ink)
+                    Text(generator.progressText.isEmpty ? "Generating your plan" : generator.progressText)
+                        .font(AppFont.medium(15))
+                        .foregroundStyle(ink.opacity(0.75))
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 52)
+                .background(.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            } else {
+                Button {
+                    if planStore.plan == nil {
+                        startPlan()
+                    } else {
+                        confirmRegenerate = true
+                    }
+                } label: {
+                    Text(planStore.plan == nil ? "Generate training plan" : "Regenerate training plan")
+                        .font(AppFont.semibold(16))
+                        .foregroundStyle(ink)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 52)
+                        .liquidGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: true)
+                }
+                .buttonStyle(.plain)
+            }
+
+            if let error = generator.errorMessage {
+                Text(error)
+                    .font(AppFont.regular(13))
+                    .foregroundStyle(Color(red: 0.62, green: 0.22, blue: 0.22))
+            }
+        }
+    }
+
+    private func startPlan() {
+        save()
+        guard settings.hasKey else {
+            generator.errorMessage = "Add an API key first."
+            return
+        }
+        generator.start(profile: athlete.profile, settings: settings, planStore: planStore, taskStore: taskStore)
     }
 
     private var keyBinding: Binding<String> {
@@ -101,16 +164,7 @@ struct SettingsView: View {
     }
 
     private var settingsBackground: some View {
-        LinearGradient(
-            colors: [
-                Color(red: 0.55, green: 0.80, blue: 0.96),
-                Color(red: 0.86, green: 0.93, blue: 0.98),
-                Color(red: 0.96, green: 0.97, blue: 0.98),
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .ignoresSafeArea()
+        TrackBackground()
     }
 
     private func save() {

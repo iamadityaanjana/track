@@ -7,22 +7,16 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		XX4CDD7BDA9527231FD154XX /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = XX0182E36293E7A95A811DXX /* Assets.xcassets */; };
-		XX89E76719261B03A12C8CXX /* TrackApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = XXEBA525C36416E13F1E60XX /* TrackApp.swift */; };
-		XXAD25BC19689D5035DE9BXX /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = XXE274B35F27E365B849C0XX /* ContentView.swift */; };
 		A1C4E8B2097D4F11A6C3D201 /* CalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C4E8B2097D4F11A6C3D202 /* CalendarView.swift */; };
-		B2D5F9C3108E5022B7D4E301 /* TaskStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2D5F9C3108E5022B7D4E302 /* TaskStore.swift */; };
-		C3E60AD4219F6133C8E5F401 /* DayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3E60AD4219F6133C8E5F402 /* DayView.swift */; };
-		D4F71BE532A07244D9F60501 /* TaskIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4F71BE532A07244D9F60502 /* TaskIcon.swift */; };
-		E5082CF643B18355EA071601 /* AddTaskView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5082CF643B18355EA071602 /* AddTaskView.swift */; };
 		A7B18C204E91D533C6F4A101 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7B18C204E91D533C6F4A102 /* MainView.swift */; };
 		A8C19D314F02E644D7F5B201 /* AthleteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8C19D314F02E644D7F5B202 /* AthleteStore.swift */; };
 		A8C19D314F02E644D7F5B203 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8C19D314F02E644D7F5B204 /* OnboardingView.swift */; };
+		B2D5F9C3108E5022B7D4E301 /* TaskStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2D5F9C3108E5022B7D4E302 /* TaskStore.swift */; };
 		B9D20E425013F755E8A6C301 /* AppFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9D20E425013F755E8A6C302 /* AppFont.swift */; };
-		B9D20E425013F755E8A6C303 /* OpenSauceSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B9D20E425013F755E8A6C304 /* OpenSauceSans-Regular.ttf */; };
-		B9D20E425013F755E8A6C305 /* OpenSauceSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B9D20E425013F755E8A6C306 /* OpenSauceSans-Medium.ttf */; };
-		B9D20E425013F755E8A6C307 /* OpenSauceSans-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B9D20E425013F755E8A6C308 /* OpenSauceSans-SemiBold.ttf */; };
-		B9D20E425013F755E8A6C309 /* OpenSauceSans-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B9D20E425013F755E8A6C30A /* OpenSauceSans-Bold.ttf */; };
+		B9D20E425013F755E8A6C303 /* Fonts/OpenSauceSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B9D20E425013F755E8A6C304 /* Fonts/OpenSauceSans-Regular.ttf */; };
+		B9D20E425013F755E8A6C305 /* Fonts/OpenSauceSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B9D20E425013F755E8A6C306 /* Fonts/OpenSauceSans-Medium.ttf */; };
+		B9D20E425013F755E8A6C307 /* Fonts/OpenSauceSans-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B9D20E425013F755E8A6C308 /* Fonts/OpenSauceSans-SemiBold.ttf */; };
+		B9D20E425013F755E8A6C309 /* Fonts/OpenSauceSans-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B9D20E425013F755E8A6C30A /* Fonts/OpenSauceSans-Bold.ttf */; };
 		C1A20F536124A866F9B7D401 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A20F536124A866F9B7D402 /* KeychainStore.swift */; };
 		C1A20F536124A866F9B7D403 /* AISettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A20F536124A866F9B7D404 /* AISettingsStore.swift */; };
 		C1A20F536124A866F9B7D405 /* TrainingPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A20F536124A866F9B7D406 /* TrainingPlan.swift */; };
@@ -30,11 +24,13 @@
 		C1A20F536124A866F9B7D409 /* AIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A20F536124A866F9B7D40A /* AIClient.swift */; };
 		C1A20F536124A866F9B7D40B /* PlanGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A20F536124A866F9B7D40C /* PlanGenerator.swift */; };
 		C1A20F536124A866F9B7D40D /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A20F536124A866F9B7D40E /* SettingsView.swift */; };
+		C3E60AD4219F6133C8E5F401 /* DayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3E60AD4219F6133C8E5F402 /* DayView.swift */; };
 		D2B31A647235B977A0C8E501 /* AIChatClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2B31A647235B977A0C8E502 /* AIChatClient.swift */; };
 		D2B31A647235B977A0C8E503 /* PlanCoach.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2B31A647235B977A0C8E504 /* PlanCoach.swift */; };
 		D2B31A647235B977A0C8E505 /* PlanChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2B31A647235B977A0C8E506 /* PlanChatView.swift */; };
+		D4F71BE532A07244D9F60501 /* TaskIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4F71BE532A07244D9F60502 /* TaskIcon.swift */; };
 		E3C42B758346C088B1D9F601 /* LocalDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3C42B758346C088B1D9F602 /* LocalDatabase.swift */; };
-		F4D53C869457D199C2EAA701 /* Glass.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4D53C869457D199C2EAA702 /* Glass.swift */; };
+		E5082CF643B18355EA071601 /* AddTaskView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5082CF643B18355EA071602 /* AddTaskView.swift */; };
 		E7A10000000000000000B01 /* ScheduleEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A10000000000000000F01 /* ScheduleEngine.swift */; };
 		E7A20000000000000000B01 /* ActivityStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A20000000000000000F01 /* ActivityStore.swift */; };
 		E7A30000000000000000B01 /* HealthStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A30000000000000000F01 /* HealthStore.swift */; };
@@ -43,27 +39,24 @@
 		E7A60000000000000000B01 /* ChatWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A60000000000000000F01 /* ChatWidgets.swift */; };
 		E7A70000000000000000B01 /* ProgressDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A70000000000000000F01 /* ProgressDashboard.swift */; };
 		E7A90000000000000000B01 /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E7A90000000000000000F01 /* HealthKit.framework */; };
+		F4D53C869457D199C2EAA701 /* Glass.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4D53C869457D199C2EAA702 /* Glass.swift */; };
+		XX4CDD7BDA9527231FD154XX /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = XX0182E36293E7A95A811DXX /* Assets.xcassets */; };
+		XX89E76719261B03A12C8CXX /* TrackApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = XXEBA525C36416E13F1E60XX /* TrackApp.swift */; };
+		XXAD25BC19689D5035DE9BXX /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = XXE274B35F27E365B849C0XX /* ContentView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		XX0182E36293E7A95A811DXX /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		XX0404A033881590EC7CA0XX /* Track.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Track.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		XXE274B35F27E365B849C0XX /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-		XXEBA525C36416E13F1E60XX /* TrackApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackApp.swift; sourceTree = "<group>"; };
 		A1C4E8B2097D4F11A6C3D202 /* CalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarView.swift; sourceTree = "<group>"; };
-		B2D5F9C3108E5022B7D4E302 /* TaskStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskStore.swift; sourceTree = "<group>"; };
-		C3E60AD4219F6133C8E5F402 /* DayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayView.swift; sourceTree = "<group>"; };
-		D4F71BE532A07244D9F60502 /* TaskIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskIcon.swift; sourceTree = "<group>"; };
-		E5082CF643B18355EA071602 /* AddTaskView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddTaskView.swift; sourceTree = "<group>"; };
 		A7B18C204E91D533C6F4A102 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
 		A8C19D314F02E644D7F5B202 /* AthleteStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AthleteStore.swift; sourceTree = "<group>"; };
 		A8C19D314F02E644D7F5B204 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		B2D5F9C3108E5022B7D4E302 /* TaskStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskStore.swift; sourceTree = "<group>"; };
 		B9D20E425013F755E8A6C302 /* AppFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppFont.swift; sourceTree = "<group>"; };
+		B9D20E425013F755E8A6C304 /* Fonts/OpenSauceSans-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/OpenSauceSans-Regular.ttf"; sourceTree = "<group>"; };
+		B9D20E425013F755E8A6C306 /* Fonts/OpenSauceSans-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/OpenSauceSans-Medium.ttf"; sourceTree = "<group>"; };
+		B9D20E425013F755E8A6C308 /* Fonts/OpenSauceSans-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/OpenSauceSans-SemiBold.ttf"; sourceTree = "<group>"; };
+		B9D20E425013F755E8A6C30A /* Fonts/OpenSauceSans-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/OpenSauceSans-Bold.ttf"; sourceTree = "<group>"; };
 		B9D20E425013F755E8A6C30B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		B9D20E425013F755E8A6C304 /* OpenSauceSans-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/OpenSauceSans-Regular.ttf"; sourceTree = "<group>"; };
-		B9D20E425013F755E8A6C306 /* OpenSauceSans-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/OpenSauceSans-Medium.ttf"; sourceTree = "<group>"; };
-		B9D20E425013F755E8A6C308 /* OpenSauceSans-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/OpenSauceSans-SemiBold.ttf"; sourceTree = "<group>"; };
-		B9D20E425013F755E8A6C30A /* OpenSauceSans-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/OpenSauceSans-Bold.ttf"; sourceTree = "<group>"; };
 		C1A20F536124A866F9B7D402 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
 		C1A20F536124A866F9B7D404 /* AISettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AISettingsStore.swift; sourceTree = "<group>"; };
 		C1A20F536124A866F9B7D406 /* TrainingPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingPlan.swift; sourceTree = "<group>"; };
@@ -71,11 +64,13 @@
 		C1A20F536124A866F9B7D40A /* AIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIClient.swift; sourceTree = "<group>"; };
 		C1A20F536124A866F9B7D40C /* PlanGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanGenerator.swift; sourceTree = "<group>"; };
 		C1A20F536124A866F9B7D40E /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		C3E60AD4219F6133C8E5F402 /* DayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayView.swift; sourceTree = "<group>"; };
 		D2B31A647235B977A0C8E502 /* AIChatClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIChatClient.swift; sourceTree = "<group>"; };
 		D2B31A647235B977A0C8E504 /* PlanCoach.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanCoach.swift; sourceTree = "<group>"; };
 		D2B31A647235B977A0C8E506 /* PlanChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanChatView.swift; sourceTree = "<group>"; };
+		D4F71BE532A07244D9F60502 /* TaskIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskIcon.swift; sourceTree = "<group>"; };
 		E3C42B758346C088B1D9F602 /* LocalDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalDatabase.swift; sourceTree = "<group>"; };
-		F4D53C869457D199C2EAA702 /* Glass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glass.swift; sourceTree = "<group>"; };
+		E5082CF643B18355EA071602 /* AddTaskView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddTaskView.swift; sourceTree = "<group>"; };
 		E7A10000000000000000F01 /* ScheduleEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleEngine.swift; sourceTree = "<group>"; };
 		E7A20000000000000000F01 /* ActivityStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityStore.swift; sourceTree = "<group>"; };
 		E7A30000000000000000F01 /* HealthStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthStore.swift; sourceTree = "<group>"; };
@@ -85,6 +80,11 @@
 		E7A70000000000000000F01 /* ProgressDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressDashboard.swift; sourceTree = "<group>"; };
 		E7A80000000000000000F01 /* Track.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Track.entitlements; sourceTree = "<group>"; };
 		E7A90000000000000000F01 /* HealthKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = HealthKit.framework; path = System/Library/Frameworks/HealthKit.framework; sourceTree = SDKROOT; };
+		F4D53C869457D199C2EAA702 /* Glass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glass.swift; sourceTree = "<group>"; };
+		XX0182E36293E7A95A811DXX /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		XX0404A033881590EC7CA0XX /* Track.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Track.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		XXE274B35F27E365B849C0XX /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		XXEBA525C36416E13F1E60XX /* TrackApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackApp.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -104,7 +104,16 @@
 			children = (
 				XXFF14758DF8FF577DFDEAXX /* Track */,
 				XXE87C8832ADB06B2840E0XX /* Products */,
+				1DF5411A30D814E600716F3C /* Recovered References */,
 			);
+			sourceTree = "<group>";
+		};
+		1DF5411A30D814E600716F3C /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				E7A90000000000000000F01 /* HealthKit.framework */,
+			);
+			name = "Recovered References";
 			sourceTree = "<group>";
 		};
 		XXE87C8832ADB06B2840E0XX /* Products */ = {
@@ -150,10 +159,10 @@
 				E7A70000000000000000F01 /* ProgressDashboard.swift */,
 				E7A80000000000000000F01 /* Track.entitlements */,
 				B9D20E425013F755E8A6C30B /* Info.plist */,
-				B9D20E425013F755E8A6C304 /* OpenSauceSans-Regular.ttf */,
-				B9D20E425013F755E8A6C306 /* OpenSauceSans-Medium.ttf */,
-				B9D20E425013F755E8A6C308 /* OpenSauceSans-SemiBold.ttf */,
-				B9D20E425013F755E8A6C30A /* OpenSauceSans-Bold.ttf */,
+				B9D20E425013F755E8A6C304 /* Fonts/OpenSauceSans-Regular.ttf */,
+				B9D20E425013F755E8A6C306 /* Fonts/OpenSauceSans-Medium.ttf */,
+				B9D20E425013F755E8A6C308 /* Fonts/OpenSauceSans-SemiBold.ttf */,
+				B9D20E425013F755E8A6C30A /* Fonts/OpenSauceSans-Bold.ttf */,
 				XX0182E36293E7A95A811DXX /* Assets.xcassets */,
 			);
 			path = Track;
@@ -187,7 +196,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastSwiftUpdateCheck = 1620;
-				LastUpgradeCheck = 1620;
+				LastUpgradeCheck = 2640;
 				TargetAttributes = {
 					XX394229A858B8F9C3E1ACXX = {
 						CreatedOnToolsVersion = 16.2;
@@ -220,10 +229,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				XX4CDD7BDA9527231FD154XX /* Assets.xcassets in Resources */,
-				B9D20E425013F755E8A6C303 /* OpenSauceSans-Regular.ttf in Resources */,
-				B9D20E425013F755E8A6C305 /* OpenSauceSans-Medium.ttf in Resources */,
-				B9D20E425013F755E8A6C307 /* OpenSauceSans-SemiBold.ttf in Resources */,
-				B9D20E425013F755E8A6C309 /* OpenSauceSans-Bold.ttf in Resources */,
+				B9D20E425013F755E8A6C303 /* Fonts/OpenSauceSans-Regular.ttf in Resources */,
+				B9D20E425013F755E8A6C305 /* Fonts/OpenSauceSans-Medium.ttf in Resources */,
+				B9D20E425013F755E8A6C307 /* Fonts/OpenSauceSans-SemiBold.ttf in Resources */,
+				B9D20E425013F755E8A6C309 /* Fonts/OpenSauceSans-Bold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -275,20 +284,26 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Track/Track.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 8YSV345VKB;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Track/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Track;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Track reads your workouts, heart rate, HRV, sleep, VO2 max, and steps from Apple Health to track progress and predict your race time.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Track does not write to Apple Health.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.adityaanjana.track;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -338,7 +353,9 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 8YSV345VKB;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -354,6 +371,7 @@
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -393,7 +411,9 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 8YSV345VKB;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -416,6 +436,7 @@
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -426,20 +447,26 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Track/Track.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 8YSV345VKB;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Track/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Track;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Track reads your workouts, heart rate, HRV, sleep, VO2 max, and steps from Apple Health to track progress and predict your race time.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Track does not write to Apple Health.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.adityaanjana.track;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -457,13 +484,6 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		0000000000000000CFGLST /* Build configuration list for [unknown] */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		XX1012780EFF7043652E55XX /* Build configuration list for PBXNativeTarget "Track" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

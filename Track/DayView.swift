@@ -107,7 +107,7 @@ struct DayView: View {
             .padding(.horizontal, 18)
             .padding(.bottom, 16)
         }
-        .background(Color(red: 0.96, green: 0.96, blue: 0.97))
+        .background(TrackBackground())
         .sheet(item: $editor) { item in
             AddTaskView(date: date, task: item.task, sheetHeight: $editorHeight) {
                 editor = nil
@@ -165,7 +165,8 @@ struct DayView: View {
                 Image(systemName: "xmark")
                     .font(AppFont.regular(18))
                     .foregroundStyle(ink)
-                    .frame(width: 36, height: 36)
+                    .frame(width: 40, height: 40)
+                    .liquidGlass(in: Circle(), interactive: true)
             }
             .buttonStyle(.plain)
 
@@ -198,7 +199,8 @@ struct DayView: View {
                 Image(systemName: "plus")
                     .font(AppFont.regular(20))
                     .foregroundStyle(ink)
-                    .frame(width: 36, height: 36)
+                    .frame(width: 40, height: 40)
+                    .liquidGlass(in: Circle(), interactive: true)
             }
             .buttonStyle(.plain)
         }

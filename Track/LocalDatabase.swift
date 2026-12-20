@@ -47,21 +47,24 @@ struct AIUsageRecord: Codable, Equatable {
 final class ChatStore {
     private(set) var sessions: [ChatSession] = []
     var activeID: UUID?
+    /// A chat that has been started but has no messages yet. It only enters history once something is sent.
+    private var pending: ChatSession?
 
     init() {
-        sessions = LocalDatabase.load([ChatSession].self, from: "chat-history.json") ?? []
+        sessions = (LocalDatabase.load([ChatSession].self, from: "chat-history.json") ?? []).filter { !$0.messages.isEmpty }
         activeID = sessions.sorted { $0.updatedAt > $1.updatedAt }.first?.id
+        persist()
     }
 
     var active: ChatSession? {
-        sessions.first { $0.id == activeID }
+        if let pending, pending.id == activeID { return pending }
+        return sessions.first { $0.id == activeID }
     }
 
     func startNew() -> ChatSession {
         let session = ChatSession(id: UUID(), title: "New chat", updatedAt: Date(), messages: [])
-        sessions.insert(session, at: 0)
+        pending = session
         activeID = session.id
-        persist()
         return session
     }
 
@@ -73,6 +76,11 @@ final class ChatStore {
         if activeID == nil || active == nil {
             _ = startNew()
         }
+        guard !messages.isEmpty else { return }
+        if let pending, pending.id == activeID {
+            sessions.insert(pending, at: 0)
+            self.pending = nil
+        }
         guard let id = activeID, let index = sessions.firstIndex(where: { $0.id == id }) else { return }
         sessions[index].messages = messages.map { StoredChatMessage(id: $0.id, isUser: $0.isUser, text: $0.text, widgets: $0.widgets.isEmpty ? nil : $0.widgets) }
         sessions[index].updatedAt = Date()
@@ -83,6 +91,7 @@ final class ChatStore {
     }
 
     func delete(_ id: UUID) {
+        if pending?.id == id { pending = nil }
         sessions.removeAll { $0.id == id }
         if activeID == id {
             activeID = sessions.first?.id
